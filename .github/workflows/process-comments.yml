@@ -34,7 +34,7 @@ jobs:
         run: |
           git diff --name-only HEAD~1 HEAD | grep -E '\.(pdf|docx)$' > changed-files.txt
           grep '\.pdf$' changed-files.txt > pdf-files.txt || true
-          grep '\.docx$' changed-files.txt > docx-files.txt || true
+          grep '\.docx$' changed-files.txt | grep -v '^~\$' > docx-files.txt || true
           echo "PDF files:" && cat pdf-files.txt
           echo "DOCX files:" && cat docx-files.txt
       
