@@ -103,17 +103,24 @@ def main():
                 c["format"] = "pdf"
                 all_comments.append(c)
             print(f"  Found: {len(comments)} annotations")
+        else:
+            print(f"PDF not found: {pdf_file}")
     
     # Extract from DOCX
     for docx_file in docx_files:
         if os.path.exists(docx_file):
             print(f"DOCX: {docx_file}")
-            comments = extract_docx_comments(docx_file)
-            for c in comments:
-                c["source"] = docx_file
-                c["format"] = "docx"
-                all_comments.append(c)
-            print(f"  Found: {len(comments)} comments")
+            try:
+                comments = extract_docx_comments(docx_file)
+                for c in comments:
+                    c["source"] = docx_file
+                    c["format"] = "docx"
+                    all_comments.append(c)
+                print(f"  Found: {len(comments)} comments")
+            except Exception as e:
+                print(f"  Error reading {docx_file}: {e}")
+        else:
+            print(f"DOCX not found: {docx_file}")
     
     # Save results
     with open('pr-comments.json', 'w', encoding='utf-8') as f:
