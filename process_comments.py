@@ -1,5 +1,5 @@
+from docx import Document
 import pymupdf
-import json
 import os
 import re
 
@@ -14,8 +14,8 @@ def decode_pdf_string(s):
             return bytes.fromhex(hex_str).decode('utf-8', errors='replace')
     return s
 
-def extract_comments(pdf_path):
-    """Извлекает комментарии с автором"""
+def extract_pdf_annotations(pdf_path):
+    """Извлекает аннотации из PDF"""
     doc = pymupdf.open(pdf_path)
     comments = []
     
@@ -28,7 +28,6 @@ def extract_comments(pdf_path):
                 xref = annot.xref
                 raw = doc.xref_object(xref)
                 
-                # Парсим поля
                 fields = {}
                 for line in raw.strip().split('\n'):
                     line = line.strip()
@@ -37,16 +36,13 @@ def extract_comments(pdf_path):
                         if match:
                             fields[match.group(1)] = match.group(2).strip()
                 
-                # Декодируем поля
                 content = decode_pdf_string(fields.get('/Contents', ''))
                 author = decode_pdf_string(fields.get('/T', ''))
-                subject = decode_pdf_string(fields.get('/Subj', ''))
                 
                 comment_data = {
                     "page": page_num + 1,
                     "content": content,
-                    "author": author,
-                    "subject": subject,
+                    "author": author if author else None,
                     "type": annot.type[1],
                     "rect": [annot.rect.x0, annot.rect.y0, annot.rect.x1, annot.rect.y1]
                 }
@@ -55,85 +51,96 @@ def extract_comments(pdf_path):
     doc.close()
     return comments
 
-# Пути
-base_dir = r"D:\downloads\AI\md-mmd-pdf"
-comments_dir = os.path.join(base_dir, "comments")
-md_file = os.path.join(base_dir, "text.md")
+def extract_docx_comments(docx_path):
+    """Извлекает комментарии из DOCX файла"""
+    doc = Document(docx_path)
+    comments = []
+    
+    if hasattr(doc, 'comments') and doc.comments:
+        for comment in doc.comments:
+            comment_data = {
+                "text": comment.text,
+                "author": comment.author,
+                "initials": comment.initials,
+                "paragraphs": [p.text for p in comment.paragraphs]
+            }
+            comments.append(comment_data)
+    
+    return comments
 
-# 1. Извлекаем комментарии
-print("Шаг 1: Извлечение комментариев с авторами...")
+# Пути
+comments_dir = r"D:\downloads\AI\md-mmd-pdf\comments"
+base_dir = r"D:\downloads\AI\md-mmd-pdf"
+
+# 1. Извлекаем комментарии из всех файлов
+print("=== Извлечение комментариев ===\n")
+
 all_comments = []
+
 for filename in sorted(os.listdir(comments_dir)):
-    if filename.endswith(".pdf"):
-        pdf_path = os.path.join(comments_dir, filename)
-        comments = extract_comments(pdf_path)
+    filepath = os.path.join(comments_dir, filename)
+    
+    if filename.endswith('.pdf'):
+        print(f"PDF: {filename}")
+        comments = extract_pdf_annotations(filepath)
         for c in comments:
             c["source"] = filename
+            c["format"] = "pdf"
             all_comments.append(c)
-        print(f"  {filename}: {len(comments)} комментариев")
+        print(f"  Найдено: {len(comments)} аннотаций")
+        
+    elif filename.endswith('.docx'):
+        print(f"DOCX: {filename}")
+        comments = extract_docx_comments(filepath)
+        for c in comments:
+            c["source"] = filename
+            c["format"] = "docx"
+            all_comments.append(c)
+        print(f"  Найдено: {len(comments)} комментариев")
 
 print(f"\nВсего комментариев: {len(all_comments)}")
 for i, c in enumerate(all_comments):
-    print(f"  [{i+1}] Автор: '{c['author']}' — '{c['content']}'")
+    print(f"  [{i+1}] {c.get('author', 'N/A')} — {c.get('content', c.get('text', ''))} (из {c['source']})")
 
-# 2. Читаем markdown
-print("\nШаг 2: Чтение markdown...")
+# 2. Читаем markdown для привязки
+print("\n=== Привязка к тексту ===\n")
+
+md_file = os.path.join(base_dir, "text.md")
 with open(md_file, "r", encoding="utf-8") as f:
-    lines = f.readlines()
+    md_lines = f.readlines()
 
-# 3. Находим контентные строки
+# Находим контентные строки (исключая заголовки, пустые, изображения)
 content_lines = []
-for i, line in enumerate(lines):
+for i, line in enumerate(md_lines):
     stripped = line.strip()
     if stripped and not stripped.startswith('#') and not stripped.startswith('!['):
         content_lines.append({"index": i, "text": stripped})
 
-# 4. Привязываем комментарии
-print("\nШаг 3: Привязка комментариев к строкам...")
-for i, comment in enumerate(all_comments):
-    line_index = i % len(content_lines)
-    content_line = content_lines[line_index]
-    comment["matched_line_index"] = content_line["index"]
-    comment["matched_text"] = content_line["text"]
-    print(f"  '{comment['content']}' (автор: '{comment['author']}') -> '{content_line['text']}'")
+print(f"Контентных строк: {len(content_lines)}")
+for i, cl in enumerate(content_lines):
+    print(f"  [{i}] '{cl['text']}'")
 
-# 5. Объединяем
-print("\nШаг 4: Объединение...")
-text_to_comments = {}
-for c in all_comments:
-    text = c["matched_text"]
-    if text not in text_to_comments:
-        text_to_comments[text] = []
-    text_to_comments[text].append(c)
+# 3. Привязываем комментарии к строкам
+print("\n=== Привязка ===\n")
 
-unified = []
-for text, comments in text_to_comments.items():
-    unified.append({
-        "text": text,
-        "comments": [{"author": c["author"], "content": c["content"]} for c in comments]
-    })
+if len(content_lines) > 0:
+    for i, comment in enumerate(all_comments):
+        line_index = i % len(content_lines)
+        content_line = content_lines[line_index]
+        comment["matched_line_index"] = content_line["index"]
+        comment["matched_text"] = content_line["text"]
+        
+        print(f"  '{comment.get('content', comment.get('text', ''))}' "
+              f"(автор: '{comment.get('author', 'N/A')}') -> "
+              f"строка {content_line['index']}: '{content_line['text']}'")
 
-# 6. Генерируем markdown
-print("\nШаг 5: Генерация markdown...")
-output_lines = []
-for i, line in enumerate(lines):
-    stripped = line.strip()
-    output_lines.append(line.rstrip())
-    
-    if stripped in text_to_comments:
-        for c in text_to_comments[stripped]:
-            output_lines.append(f"<!-- {c['author']}: {c['content']} -->")
+# 4. Сохраняем результат
+print("\n=== Результат ===\n")
 
-output_md = os.path.join(base_dir, "text_with_comments.md")
-with open(output_md, "w", encoding="utf-8") as f:
-    f.write('\n'.join(output_lines))
+result_file = os.path.join(base_dir, "comments", "all_comments.json")
+import json
 
-print(f"  Сохранено: {output_md}")
+with open(result_file, "w", encoding="utf-8") as f:
+    json.dump(all_comments, f, ensure_ascii=False, indent=2)
 
-# 7. Сохраняем JSON
-unified_file = os.path.join(comments_dir, "unified.json")
-with open(unified_file, "w", encoding="utf-8") as f:
-    json.dump(unified, f, ensure_ascii=False, indent=2)
-
-print(f"  Сохранено: {unified_file}")
-print("\nГотово!")
+print(f"Сохранено в: {result_file}")
