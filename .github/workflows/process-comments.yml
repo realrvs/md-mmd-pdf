@@ -1,13 +1,14 @@
 name: Process Comments
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  push:
+    paths:
+      - '**.pdf'
+      - '**.docx'
 
 permissions:
   contents: read
   pull-requests: write
-  issues: write
 
 jobs:
   process-comments:
@@ -17,7 +18,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       
       - name: Set up Python
@@ -29,68 +29,38 @@ jobs:
         run: |
           pip install pymupdf python-docx
       
-      - name: Get PR files and extract comments
+      - name: Find changed PDF and DOCX files
+        id: files
+        run: |
+          # Get list of changed files
+          git diff --name-only HEAD~1 HEAD | grep -E '\.(pdf|docx)$' > changed-files.txt
+          echo "Changed files:"
+          cat changed-files.txt
+          
+          # Split into arrays
+          grep '\.pdf$' changed-files.txt > pdf-files.txt || true
+          grep '\.docx$' changed-files.txt > docx-files.txt || true
+          
+          echo "PDF files:"
+          cat pdf-files.txt
+          echo "DOCX files:"
+          cat docx-files.txt
+      
+      - name: Extract comments
         id: extract
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { execSync } = require('child_process');
-            const fs = require('fs');
-            
-            // Get PR files
-            const pr = await github.rest.pulls.listFiles({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.issue.number
-            });
-            
-            const pdfFiles = pr.data.filter(f => f.filename.endsWith('.pdf')).map(f => f.filename);
-            const docxFiles = pr.data.filter(f => f.filename.endsWith('.docx')).map(f => f.filename);
-            
-            console.log(`PDF files: ${pdfFiles.join(', ')}`);
-            console.log(`DOCX files: ${docxFiles.join(', ')}`);
-            
-            // Run Python script
-            try {
-              const output = execSync('python .github/workflows/extract_comments.py --output pr-comments.json', {
-                encoding: 'utf-8',
-                env: { ...process.env, PDF_FILES: JSON.stringify(pdfFiles), DOCX_FILES: JSON.stringify(docxFiles) }
-              });
-              console.log(output);
-            } catch (error) {
-              console.error(error.stdout);
-              console.error(error.stderr);
-              core.setFailed('Comment extraction failed');
-            }
-            
-            // Read results
-            const comments = JSON.parse(fs.readFileSync('pr-comments.json', 'utf8'));
-            
-            // Format as markdown table
-            let table = '| Автор | Комментарий | Файл | Текст |\\n';
-            table += '|-------|-------------|------|-------|\\n';
-            
-            for (const comment of comments) {
-              const content = comment.content || comment.text || '';
-              const matched = comment.matched_text || 'N/A';
-              table += `| ${comment.author} | ${content} | ${comment.source} | ${matched} |\\n`;
-            }
-            
-            // Create PR comment
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: `## 📝 Обработанные комментарии
-
-Найдено комментариев: ${comments.length}
-
-${table}
-
-*Сгенерировано автоматически через GitHub Actions*`
-            });
-            
-            console.log(`Created PR comment with ${comments.length} comments`);
+        run: |
+          # Build JSON arrays from file lists
+          PDF_FILES=$(python3 -c "import json; print(json.dumps([l.strip() for l in open('pdf-files.txt') if l.strip()]))")
+          DOCX_FILES=$(python3 -c "import json; print(json.dumps([l.strip() for l in open('docx-files.txt') if l.strip()]))")
+          
+          echo "PDF_FILES=$PDF_FILES"
+          echo "DOCX_FILES=$DOCX_FILES"
+          
+          PDF_FILES=$PDF_FILES DOCX_FILES=$DOCX_FILES python .github/workflows/extract_comments.py --output pr-comments.json
+      
+      - name: Display results
+        run: |
+          cat pr-comments.json
       
       - name: Upload results
         uses: actions/upload-artifact@v4
