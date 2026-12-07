@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "md-mmd-pdf"
+version = "1.0.0"
+description = "Convert Markdown to PDF/DOCX with automatic comment extraction"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "md-mmd-pdf contributors"}
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pymupdf>=1.24.0",
+    "python-docx>=1.0.0",
+    "click>=8.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.0.0",
+    "ruff>=0.4.0",
+]
+latex = [
+    # LaTeX engine (pandoc + xelatex) required separately
+]
+
+[project.scripts]
+md2pdf = "md_mmd_pdf.cli:main_pdf"
+md2docx = "md_mmd_pdf.cli:main_docx"
+extract-comments = "md_mmd_pdf.cli:main_extract"
+
+[tool.setuptools.packages.find]
+include = ["md_mmd_pdf*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
