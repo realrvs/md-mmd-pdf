@@ -57,17 +57,30 @@ def extract_pdf_comments(pdf_path):
 
 
 def extract_docx_comments(docx_path):
-    """Extract comments from DOCX."""
+    """Extract comments from DOCX with text binding."""
     doc = Document(docx_path)
     comments = []
     
     if hasattr(doc, 'comments') and doc.comments:
         for comment in doc.comments:
+            # Find which paragraph/run the comment is bound to
+            bound_text = ""
+            for para in doc.paragraphs:
+                for run in para.runs:
+                    xml = run._element.xml
+                    if f'commentReference' in xml:
+                        match = re.search(r'w:id="(\d+)"', xml)
+                        if match and int(match.group(1)) == comment.comment_id:
+                            bound_text = para.text.strip()
+                            break
+                if bound_text:
+                    break
+            
             comments.append({
                 "text": comment.text,
                 "author": comment.author if comment.author else "Unknown",
                 "initials": comment.initials,
-                "paragraphs": [p.text for p in comment.paragraphs]
+                "bound_to": bound_text
             })
     
     return comments
