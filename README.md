@@ -69,6 +69,19 @@ md-mmd-pdf extract file1.pdf file2.docx -o comments.json
 - TinyTeX / MiKTeX (XeLaTeX)
 - Python 3.12+ с библиотеками: `pymupdf`, `python-docx`
 
+## Платформы
+
+| Функция | Windows | Linux | macOS |
+|---------|---------|-------|-------|
+| Генерация PDF | ✅ | ✅ | ✅ |
+| Генерация DOCX | ✅ | ✅ | ✅ |
+| Извлечение комментариев | ✅ | ✅ | ✅ |
+
+> **Важно:** для генерации PDF требуется XeLaTeX (TinyTeX или MiKTeX).
+> На Linux/macOS Arial нужно установить отдельно:
+> - **Linux:** `sudo apt install fonts-mscorefonts-installer`
+> - **macOS:** скачайте шрифт и поместите в `~/Library/Fonts/`
+
 ## Установка
 
 ```bash
