@@ -6,97 +6,104 @@
 [![PowerShell](https://img.shields.io/badge/PowerShell-5391FE.svg?logo=powershell&logoColor=white)](https://microsoft.com/powershell)
 [![LaTeX](https://img.shields.io/badge/LaTeX-008080.svg?logo=latex&logoColor=white)](https://www.latex-project.org/)
 
-Convert Markdown to PDF and DOCX with automatic comment extraction from annotations.
+Конвертация Markdown в PDF и DOCX с автоматическим извлечением комментариев из аннотаций.
 
-## Features
+## Возможности
 
-- **PDF generation** from Markdown via Pandoc and XeLaTeX
-- **Minimalist styling** — Arial font, headers, page header, table of contents
-- **DOCX generation** from Markdown with structure preservation
-- **Comment extraction** from PDF annotations and DOCX comments
-- **Author extraction** from both formats
-- **Comment binding** to document text lines
-- **Table generation** with comments and responses in Markdown format
+- **Генерация PDF** из Markdown через Pandoc и XeLaTeX
+- **Минималистичное оформление** — Arial, заголовки, шапка, оглавление
+- **Генерация DOCX** из Markdown с сохранением структуры
+- **Извлечение комментариев** из PDF-аннотаций и DOCX-комментариев
+- **Извлечение авторов** из обоих форматов
+- **Привязка комментариев** к строкам документа
+- **Генерация таблиц** с комментариями и ответами в Markdown
 
-## Structure
+## Структура
 
 ```
-├── text.md                  # Source Markdown
-├── text.pdf                 # Generated PDF
-├── text_with_comments.md    # Markdown with comments
-├── text_with_comments.docx  # DOCX with comments
-├── images/                  # Images
-├── comments/                # Comment files
+├── text.md                  # Исходный Markdown
+├── text.pdf                 # Сгенерированный PDF
+├── text_with_comments.md    # Markdown с комментариями
+├── text_with_comments.docx  # DOCX с комментариями
+├── images/                  # Изображения
+├── comments/                # Файлы с комментариями
 │   ├── text1.pdf / text1.docx
 │   ├── text2.pdf / text2.docx
-│   ├── text3.docx           # LibreOffice comments
-│   ├── unified.json         # Merged comments
-│   └── text3_table.md       # Comment/response table
-├── generate.sh              # Cross-platform PDF generation
-├── generate-pdf.ps1         # PowerShell PDF generation
-├── generate-docx.py         # DOCX generation script
-├── process_comments.py      # Comment processing
-├── style.tex                # LaTeX styling
-├── pyproject.toml           # Python package configuration
+│   ├── text3.docx           # LibreOffice комментарии
+│   ├── unified.json         # Объединённые комментарии
+│   └── text3_table.md       # Таблица комментарий/ответ
+├── generate.sh              # Кроссплатформенная генерация PDF
+├── generate-pdf.ps1         # PowerShell-скрипт генерации PDF
+├── generate-docx.py         # Генерация DOCX
+├── process_comments.py      # Обработка комментариев
+├── style.tex                # Стили оформления LaTeX
+├── pyproject.toml           # Конфигурация Python-пакета
 └── README.md
 ```
 
-## Quick Start
+## Быстрый старт
 
-### Generate PDF
+### Генерация PDF
 
 ```bash
 ./generate.sh
-# or with options
+# или с опциями
 ./generate.sh -i input.md -o output.pdf -s style.tex
 ```
 
-### Generate DOCX
+### Генерация DOCX
 
 ```bash
 python generate-docx.py
 ```
 
-### Extract Comments
+### Извлечение комментариев
 
 ```bash
 md-mmd-pdf extract file1.pdf file2.docx -o comments.json
 ```
 
-## Requirements
+## Требования
 
 - Pandoc 3.x
 - TinyTeX / MiKTeX (XeLaTeX)
-- Python 3.12+ with libraries: `pymupdf`, `python-docx`
+- Python 3.12+ с библиотеками: `pymupdf`, `python-docx`
 
-## Installation
+## Установка
 
 ```bash
 pip install -e .
 ```
 
-## Usage
+## Использование
 
 ```bash
-# Generate PDF
+# Генерация PDF
 md-mmd-pdf pdf -i document.md -o document.pdf
 
-# Generate DOCX
+# Генерация DOCX
 md-mmd-pdf docx -i document.md -o document.docx
 
-# Extract comments from files
+# Извлечение комментариев из файлов
 md-mmd-pdf extract comments/*.pdf comments/*.docx -o result.json
 ```
 
 ## GitHub Actions
 
-The project includes a GitHub Actions workflow that automatically processes PDF and DOCX files in pull requests. When you create a PR with comment files, the workflow:
+В проекте есть GitHub Actions workflow, который автоматически обрабатывает PDF и DOCX файлы в pull requests. При создании PR с файлами комментариев workflow:
 
-1. Detects all PDF and DOCX files in the PR
-2. Extracts comments and authors
-3. Binds comments to document text
-4. Creates a PR comment with a results table
+1. Находит все PDF и DOCX файлы в PR
+2. Извлекает комментарии и авторов
+3. Привязывает комментарии к тексту документа
+4. Создаёт комментарий в PR с таблицей результатов
 
-## License
+## Поведение на краевых случаях
+
+- **PDF без аннотаций** — создаётся пустая таблица, ошибок нет
+- **DOCX без комментариев** — создаётся пустая таблица, ошибок нет
+- **Вложенные аннотации** — извлекаются все аннотации на странице
+- **Файл не найден** — выводится предупреждение, обработка продолжается
+
+## Лицензия
 
 MIT
