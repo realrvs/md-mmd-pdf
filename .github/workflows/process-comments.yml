@@ -43,23 +43,32 @@ jobs:
             });
             
             // Filter files: exclude temp files (starting with ~)
-            const pdfFiles = pr.data
-              .filter(f => f.filename.endsWith('.pdf') && !f.filename.startsWith('~'))
-              .map(f => f.filename);
-            const docxFiles = pr.data
-              .filter(f => f.filename.endsWith('.docx') && !f.filename.startsWith('~'))
-              .map(f => f.filename);
+            const pdfFiles = [];
+            const docxFiles = [];
+            
+            for (const file of pr.data) {
+              const filename = file.filename;
+              console.log(`File: ${filename}`);
+              
+              if (filename.endsWith('.pdf') && !filename.startsWith('~')) {
+                pdfFiles.push(filename);
+              }
+              if (filename.endsWith('.docx') && !filename.startsWith('~')) {
+                docxFiles.push(filename);
+              }
+            }
             
             console.log(`PDF files: ${pdfFiles.join(', ')}`);
             console.log(`DOCX files: ${docxFiles.join(', ')}`);
             
-            // Write file lists to temp files
-            fs.writeFileSync('pdf-files.txt', JSON.stringify(pdfFiles));
-            fs.writeFileSync('docx-files.txt', JSON.stringify(docxFiles));
+            // Run Python script with file lists
+            const { execSync } = require('child_process');
             
-            // Run Python script
+            // Write file lists to temp files
+            fs.writeFileSync('pdf-files.txt', pdfFiles.join('\n'));
+            fs.writeFileSync('docx-files.txt', docxFiles.join('\n'));
+            
             try {
-              const { execSync } = require('child_process');
               const output = execSync('python .github/workflows/extract_comments.py --output pr-comments.json', {
                 encoding: 'utf-8',
                 env: { 
@@ -70,8 +79,8 @@ jobs:
               });
               console.log(output);
             } catch (error) {
-              console.error(error.stdout);
-              console.error(error.stderr);
+              console.error('Python error:', error.stdout);
+              console.error('Python stderr:', error.stderr);
               core.setFailed('Comment extraction failed');
             }
             
