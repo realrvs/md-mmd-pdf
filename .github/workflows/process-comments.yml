@@ -42,11 +42,12 @@ jobs:
               pull_number: context.issue.number
             });
             
+            // Filter files: exclude temp files (starting with ~)
             const pdfFiles = pr.data
-              .filter(f => f.filename.endsWith('.pdf'))
+              .filter(f => f.filename.endsWith('.pdf') && !f.filename.startsWith('~'))
               .map(f => f.filename);
             const docxFiles = pr.data
-              .filter(f => f.filename.endsWith('.docx') && !f.filename.startsWith('~$'))
+              .filter(f => f.filename.endsWith('.docx') && !f.filename.startsWith('~'))
               .map(f => f.filename);
             
             console.log(`PDF files: ${pdfFiles.join(', ')}`);
