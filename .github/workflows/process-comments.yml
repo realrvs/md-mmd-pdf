@@ -34,6 +34,7 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            const { execSync } = require('child_process');
             
             // Get PR files
             const pr = await github.rest.pulls.listFiles({
@@ -48,12 +49,17 @@ jobs:
             
             for (const file of pr.data) {
               const filename = file.filename;
-              console.log(`File: ${filename}`);
               
-              if (filename.endsWith('.pdf') && !filename.startsWith('~')) {
+              // Skip files starting with ~ (LibreOffice temp files)
+              if (filename.startsWith('~')) {
+                console.log(`Skipping temp file: ${filename}`);
+                continue;
+              }
+              
+              if (filename.endsWith('.pdf')) {
                 pdfFiles.push(filename);
               }
-              if (filename.endsWith('.docx') && !filename.startsWith('~')) {
+              if (filename.endsWith('.docx')) {
                 docxFiles.push(filename);
               }
             }
@@ -61,13 +67,11 @@ jobs:
             console.log(`PDF files: ${pdfFiles.join(', ')}`);
             console.log(`DOCX files: ${docxFiles.join(', ')}`);
             
-            // Run Python script with file lists
-            const { execSync } = require('child_process');
-            
             // Write file lists to temp files
             fs.writeFileSync('pdf-files.txt', pdfFiles.join('\n'));
             fs.writeFileSync('docx-files.txt', docxFiles.join('\n'));
             
+            // Run Python script with file lists
             try {
               const output = execSync('python .github/workflows/extract_comments.py --output pr-comments.json', {
                 encoding: 'utf-8',
