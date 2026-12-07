@@ -4,6 +4,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
 jobs:
   process-comments:
     runs-on: ubuntu-latest
@@ -45,10 +50,6 @@ jobs:
             console.log(`PDF files: ${pdfFiles.join(', ')}`);
             console.log(`DOCX files: ${docxFiles.join(', ')}`);
             
-            // Write file lists to temp files
-            fs.writeFileSync('pdf-files.txt', JSON.stringify(pdfFiles));
-            fs.writeFileSync('docx-files.txt', JSON.stringify(docxFiles));
-            
             // Run Python script
             try {
               const output = execSync('python .github/workflows/extract_comments.py --output pr-comments.json', {
@@ -80,7 +81,13 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: `## 📝 Обработанные комментарии\\n\\nНайдено комментариев: ${comments.length}\\n\\n${table}\\n\\n*Сгенерировано автоматически через GitHub Actions*`
+              body: `## 📝 Обработанные комментарии
+
+Найдено комментариев: ${comments.length}
+
+${table}
+
+*Сгенерировано автоматически через GitHub Actions*`
             });
             
             console.log(`Created PR comment with ${comments.length} comments`);
