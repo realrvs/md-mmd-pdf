@@ -6,40 +6,56 @@ from pathlib import Path
 
 try:
     from md_mmd_pdf.commands import pdf, docx, extract
+    from md_mmd_pdf.config import load_config
 except ImportError:
     click.echo("Error: md_mmd_pdf package not installed. Run: pip install -e .")
     sys.exit(1)
 
 
 @click.group()
-def main():
+@click.option("-c", "--config", default=None, help="Path to config.yaml")
+@click.pass_context
+def main(ctx, config):
     """Convert Markdown to PDF/DOCX with automatic comment extraction."""
-    pass
+    ctx.ensure_object(dict)
+    ctx.obj["config"] = load_config(config)
 
 
 @main.command()
-@click.option("-i", "--input", default="text.md", help="Input Markdown file")
-@click.option("-o", "--output", default="text.pdf", help="Output PDF file")
+@click.option("-i", "--input", default=None, help="Input Markdown file")
+@click.option("-o", "--output", default=None, help="Output PDF file")
 @click.option("-s", "--style", default=None, help="LaTeX style file")
-def pdf_cmd(input, output, style):
+@click.pass_context
+def pdf_cmd(ctx, input, output, style):
     """Generate PDF from Markdown."""
-    pdf.generate(input, output, style)
+    config = ctx.obj["config"]
+    md_path = input or config["markdown_file"]
+    pdf_path = output or config["pdf_output"]
+    style_path = style or config["latex_style"]
+    pdf.generate(md_path, pdf_path, style_path)
 
 
 @main.command()
-@click.option("-i", "--input", default="text.md", help="Input Markdown file")
-@click.option("-o", "--output", default="text.docx", help="Output DOCX file")
-def docx_cmd(input, output):
+@click.option("-i", "--input", default=None, help="Input Markdown file")
+@click.option("-o", "--output", default=None, help="Output DOCX file")
+@click.pass_context
+def docx_cmd(ctx, input, output):
     """Generate DOCX from Markdown."""
-    docx.generate(input, output)
+    config = ctx.obj["config"]
+    md_path = input or config["markdown_file"]
+    docx_path = output or config["docx_output"]
+    docx.generate(md_path, docx_path)
 
 
 @main.command()
 @click.argument("files", nargs=-1, required=True)
-@click.option("-o", "--output", default="comments.json", help="Output JSON file")
-def extract(files, output):
+@click.option("-o", "--output", default=None, help="Output JSON file")
+@click.pass_context
+def extract(ctx, files, output):
     """Extract comments from PDF/DOCX files."""
-    extract.run(list(files), output)
+    config = ctx.obj["config"]
+    out_path = output or config["unified_output"]
+    extract.run(list(files), out_path)
 
 
 # Aliases

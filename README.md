@@ -75,6 +75,38 @@ md-mmd-pdf extract file1.pdf file2.docx -o comments.json
 pip install -e .
 ```
 
+Или через requirements.txt:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Конфигурация
+
+Создайте `config.yaml` для изменения настроек без правки кода:
+
+```yaml
+markdown_file: "document.md"
+pdf_output: "output.pdf"
+docx_output: "output.docx"
+latex_style: "style.tex"
+fonts:
+  main: "Arial"
+  mono: "Consolas"
+  size: 12
+margins:
+  top: 25
+  bottom: 25
+  left: 20
+  right: 20
+```
+
+CLI поддерживает параметр `-c` для указания своего конфига:
+
+```bash
+md-mmd-pdf pdf -c my-config.yaml
+```
+
 ## Использование
 
 ```bash
