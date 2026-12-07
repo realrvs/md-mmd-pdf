@@ -1,10 +1,8 @@
 name: Process Comments
 
 on:
-  push:
-    paths:
-      - '**.pdf'
-      - '**.docx'
+  pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -18,6 +16,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       
       - name: Set up Python
@@ -29,26 +28,58 @@ jobs:
         run: |
           pip install pymupdf python-docx
       
-      - name: Find changed PDF and DOCX files
+      - name: Get PR files
         id: files
-        run: |
-          git diff --name-only HEAD~1 HEAD | grep -E '\.(pdf|docx)$' > changed-files.txt
-          grep '\.pdf$' changed-files.txt > pdf-files.txt || true
-          grep '\.docx$' changed-files.txt | grep -v '^~\$' > docx-files.txt || true
-          echo "PDF files:" && cat pdf-files.txt
-          echo "DOCX files:" && cat docx-files.txt
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+            
+            const pdfFiles = pr.data
+              .filter(f => f.filename.endsWith('.pdf'))
+              .map(f => f.filename);
+            const docxFiles = pr.data
+              .filter(f => f.filename.endsWith('.docx') && !f.filename.startsWith('~$'))
+              .map(f => f.filename);
+            
+            console.log(`PDF files: ${pdfFiles.join(', ')}`);
+            console.log(`DOCX files: ${docxFiles.join(', ')}`);
+            
+            core.setOutput('pdf-files', JSON.stringify(pdfFiles));
+            core.setOutput('docx-files', JSON.stringify(docxFiles));
       
       - name: Extract comments
         run: |
-          PDF_FILES=$(python3 -c "import json; print(json.dumps([l.strip() for l in open('pdf-files.txt') if l.strip()]))")
-          DOCX_FILES=$(python3 -c "import json; print(json.dumps([l.strip() for l in open('docx-files.txt') if l.strip()]))")
-          PDF_FILES=$PDF_FILES DOCX_FILES=$DOCX_FILES python .github/workflows/extract_comments.py --output pr-comments.json
+          PDF_FILES="${{ steps.files.outputs.pdf-files }}"
+          DOCX_FILES="${{ steps.files.outputs.docx-files }}"
+          
+          echo "PDF_FILES=$PDF_FILES"
+          echo "DOCX_FILES=$DOCX_FILES"
+          
+          PDF_FILES=$PDF_FILES DOCX_FILES=$DOCX_FILES \
+            python .github/workflows/extract_comments.py \
+            --output pr-comments.json
       
       - name: Create PR comment
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
+            
+            if (!fs.existsSync('pr-comments.json')) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: '⚠️ Файлы PDF/DOCX не найдены в этом PR.'
+              });
+              return;
+            }
+            
             const comments = JSON.parse(fs.readFileSync('pr-comments.json', 'utf8'));
             
             let table = '| Автор | Комментарий | Файл | Привязан к |\n';
@@ -64,7 +95,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: `## 📝 Обработанные комментарии\n\nНайдено: ${comments.length}\n\n${table}\n\n*Сгенерировано автоматически*`
+              body: `## 📝 Обработанные комментарии\n\nНайдено: ${comments.length}\n\n${table}\n\n*Сгенерировано автоматически через GitHub Actions*`
             });
       
       - name: Upload results
