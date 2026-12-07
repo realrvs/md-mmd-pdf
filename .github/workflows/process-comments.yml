@@ -28,11 +28,14 @@ jobs:
         run: |
           pip install pymupdf python-docx
       
-      - name: Get PR files
-        id: files
+      - name: Get PR files and extract comments
+        id: extract
         uses: actions/github-script@v7
         with:
           script: |
+            const fs = require('fs');
+            
+            // Get PR files
             const pr = await github.rest.pulls.listFiles({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -49,39 +52,32 @@ jobs:
             console.log(`PDF files: ${pdfFiles.join(', ')}`);
             console.log(`DOCX files: ${docxFiles.join(', ')}`);
             
-            core.setOutput('pdf-files', JSON.stringify(pdfFiles));
-            core.setOutput('docx-files', JSON.stringify(docxFiles));
-      
-      - name: Extract comments
-        run: |
-          PDF_FILES="${{ steps.files.outputs.pdf-files }}"
-          DOCX_FILES="${{ steps.files.outputs.docx-files }}"
-          
-          echo "PDF_FILES=$PDF_FILES"
-          echo "DOCX_FILES=$DOCX_FILES"
-          
-          PDF_FILES=$PDF_FILES DOCX_FILES=$DOCX_FILES \
-            python .github/workflows/extract_comments.py \
-            --output pr-comments.json
-      
-      - name: Create PR comment
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
+            // Write file lists to temp files
+            fs.writeFileSync('pdf-files.txt', JSON.stringify(pdfFiles));
+            fs.writeFileSync('docx-files.txt', JSON.stringify(docxFiles));
             
-            if (!fs.existsSync('pr-comments.json')) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body: '⚠️ Файлы PDF/DOCX не найдены в этом PR.'
+            // Run Python script
+            try {
+              const { execSync } = require('child_process');
+              const output = execSync('python .github/workflows/extract_comments.py --output pr-comments.json', {
+                encoding: 'utf-8',
+                env: { 
+                  ...process.env, 
+                  PDF_FILES: JSON.stringify(pdfFiles), 
+                  DOCX_FILES: JSON.stringify(docxFiles) 
+                }
               });
-              return;
+              console.log(output);
+            } catch (error) {
+              console.error(error.stdout);
+              console.error(error.stderr);
+              core.setFailed('Comment extraction failed');
             }
             
+            // Read results
             const comments = JSON.parse(fs.readFileSync('pr-comments.json', 'utf8'));
             
+            // Format as markdown table
             let table = '| Автор | Комментарий | Файл | Привязан к |\n';
             table += '|-------|-------------|------|------------|\n';
             
@@ -91,12 +87,15 @@ jobs:
               table += `| ${c.author} | ${content} | ${c.source} | ${bound} |\n`;
             }
             
+            // Create PR comment
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
               body: `## 📝 Обработанные комментарии\n\nНайдено: ${comments.length}\n\n${table}\n\n*Сгенерировано автоматически через GitHub Actions*`
             });
+            
+            console.log(`Created PR comment with ${comments.length} comments`);
       
       - name: Upload results
         uses: actions/upload-artifact@v4
