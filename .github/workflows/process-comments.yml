@@ -1,8 +1,14 @@
 name: Process Comments
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  push:
+    paths:
+      - '**.pdf'
+      - '**.docx'
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   process-comments:
@@ -12,7 +18,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       
       - name: Set up Python
@@ -24,68 +29,38 @@ jobs:
         run: |
           pip install pymupdf python-docx
       
-      - name: Get PR files
-        id: get-files
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const pr = await github.rest.pulls.listFiles({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.issue.number
-            });
-            
-            const pdfFiles = pr.data.filter(f => f.filename.endsWith('.pdf')).map(f => f.filename);
-            const docxFiles = pr.data.filter(f => f.filename.endsWith('.docx')).map(f => f.filename);
-            
-            console.log(`PDF files: ${pdfFiles.join(', ')}`);
-            console.log(`DOCX files: ${docxFiles.join(', ')}`);
-            
-            core.setOutput('pdf-files', JSON.stringify(pdfFiles));
-            core.setOutput('docx-files', JSON.stringify(docxFiles));
-      
-      - name: Download PR artifacts
+      - name: Find changed PDF and DOCX files
+        id: files
         run: |
-          mkdir -p pr-files
-          # Download files from PR (using git checkout since we already have them)
-          echo "Files are already checked out from PR branch"
+          # Get list of changed files
+          git diff --name-only HEAD~1 HEAD | grep -E '\.(pdf|docx)$' > changed-files.txt
+          echo "Changed files:"
+          cat changed-files.txt
+          
+          # Split into arrays
+          grep '\.pdf$' changed-files.txt > pdf-files.txt || true
+          grep '\.docx$' changed-files.txt > docx-files.txt || true
+          
+          echo "PDF files:"
+          cat pdf-files.txt
+          echo "DOCX files:"
+          cat docx-files.txt
       
-      - name: Extract and merge comments
+      - name: Extract comments
         id: extract
         run: |
-          python .github/workflows/extract_comments.py \
-            --pdf-files "${{ steps.get-files.outputs.pdf-files }}" \
-            --docx-files "${{ steps.get-files.outputs.docx-files }}" \
-            --output pr-comments.json
+          # Build JSON arrays from file lists
+          PDF_FILES=$(python3 -c "import json; print(json.dumps([l.strip() for l in open('pdf-files.txt') if l.strip()]))")
+          DOCX_FILES=$(python3 -c "import json; print(json.dumps([l.strip() for l in open('docx-files.txt') if l.strip()]))")
+          
+          echo "PDF_FILES=$PDF_FILES"
+          echo "DOCX_FILES=$DOCX_FILES"
+          
+          PDF_FILES=$PDF_FILES DOCX_FILES=$DOCX_FILES python .github/workflows/extract_comments.py --output pr-comments.json
       
-      - name: Create PR comment
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            
-            if (!fs.existsSync('pr-comments.json')) {
-              core.setFailed('No comments extracted');
-              return;
-            }
-            
-            const comments = JSON.parse(fs.readFileSync('pr-comments.json', 'utf8'));
-            
-            // Format as markdown table
-            let table = '| Автор | Комментарий | Файл | Текст |\\n';
-            table += '|-------|-------------|------|-------|\\n';
-            
-            for (const comment of comments) {
-              table += `| ${comment.author} | ${comment.content || comment.text} | ${comment.source} | ${comment.matched_text || 'N/A'} |\\n`;
-            }
-            
-            // Create comment
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: `## 📝 Обработанные комментарии\\n\\nНайдено комментариев: ${comments.length}\\n\\n${table}\\n\\n*Сгенерировано автоматически через GitHub Actions*`
-            });
+      - name: Display results
+        run: |
+          cat pr-comments.json
       
       - name: Upload results
         uses: actions/upload-artifact@v4

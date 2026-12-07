@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Extract and merge comments from PDF and DOCX files in PR."""
 
-import argparse
 import json
 import os
 import re
@@ -75,14 +74,9 @@ def extract_docx_comments(docx_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Extract and merge comments')
-    parser.add_argument('--pdf-files', type=str, help='JSON array of PDF files')
-    parser.add_argument('--docx-files', type=str, help='JSON array of DOCX files')
-    parser.add_argument('--output', type=str, default='pr-comments.json', help='Output file')
-    args = parser.parse_args()
-    
-    pdf_files = json.loads(args.pdf_files) if args.pdf_files else []
-    docx_files = json.loads(args.docx_files) if args.docx_files else []
+    # Read file lists from environment variables
+    pdf_files = json.loads(os.environ.get('PDF_FILES', '[]'))
+    docx_files = json.loads(os.environ.get('DOCX_FILES', '[]'))
     
     all_comments = []
     
@@ -109,11 +103,11 @@ def main():
             print(f"  Found: {len(comments)} comments")
     
     # Save results
-    with open(args.output, 'w', encoding='utf-8') as f:
+    with open('pr-comments.json', 'w', encoding='utf-8') as f:
         json.dump(all_comments, f, ensure_ascii=False, indent=2)
     
     print(f"\nTotal comments: {len(all_comments)}")
-    print(f"Saved to: {args.output}")
+    print(f"Saved to: pr-comments.json")
 
 
 if __name__ == '__main__':
