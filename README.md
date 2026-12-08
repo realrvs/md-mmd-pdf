@@ -32,11 +32,17 @@
 │   ├── text3.docx           # LibreOffice комментарии
 │   ├── unified.json         # Объединённые комментарии
 │   └── text3_table.md       # Таблица комментарий/ответ
+├── scripts/                 # Вспомогательные скрипты разработки
 ├── generate.sh              # Кроссплатформенная генерация PDF
 ├── generate-pdf.ps1         # PowerShell-скрипт генерации PDF
 ├── generate-docx.py         # Генерация DOCX
 ├── process_comments.py      # Обработка комментариев
 ├── style.tex                # Стили оформления LaTeX
+├── md_mmd_pdf/              # Python-пакет
+│   ├── cli.py               # CLI-интерфейс
+│   ├── config.py            # Загрузчик конфигурации
+│   └── commands/            # Команды
+├── tests/                   # Unit-тесты (32 теста)
 ├── pyproject.toml           # Конфигурация Python-пакета
 └── README.md
 ```
@@ -132,6 +138,18 @@ md-mmd-pdf docx -i document.md -o document.docx
 # Извлечение комментариев из файлов
 md-mmd-pdf extract comments/*.pdf comments/*.docx -o result.json
 ```
+
+## Тесты
+
+```bash
+python -m pytest tests/ -v
+```
+
+32 unit-теста покрывают:
+- CLI-интерфейс (4 теста)
+- Конфигурацию (7 тестов)
+- Извлечение комментариев из PDF/DOCX (10 тестов)
+- Graceful fallback и anchor-based rebinding (11 тестов)
 
 ## GitHub Actions
 
