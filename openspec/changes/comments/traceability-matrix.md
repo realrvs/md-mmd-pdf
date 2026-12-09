@@ -1,5 +1,10 @@
 # Traceability Matrix: md-mmd-pdf
 
+> Матрица охватывает два пайплайна:
+> 1. **md-converter** — Markdown → PDF/DOCX + извлечение аннотаций
+> 2. **docs-pipeline** — Markdown ↔ DOCX (двусторонний workflow комментариев)
+
+
 ## Summary
 
 | ID | Тип | Spec § | TM § | ADR | API Endpoint | Task IDs | Test IDs | Verify Method |
@@ -67,3 +72,62 @@
 - [x] Нет пустых обязательных ячеек в Traceability Matrix
 - [x] Матрица Task → FR/NFR/TM полностью построена
 - [x] context.md актуален
+
+---
+
+## Docs-Pipeline Traceability
+
+| ID | Тип | Spec § | TM § | ADR | API Endpoint | Task IDs | Test IDs | Verify Method |
+|----|-----|--------|------|-----|-------------|----------|----------|---------------|
+| FR-001 | Functional | §FR-001 | — | — | CLI: `md-mmd-pdf import` | T-001, T-002 | TC-DOCX-001, TC-DOCX-002, TC-DOCX-003 | Unit test |
+| FR-002 | Functional | §FR-002 | — | — | CI: `build:review` | T-004, T-005 | TC-DOCX-004, TC-DOCX-005 | E2E test |
+| FR-003 | Functional | §FR-003 | TM-02 | — | CI: `build:final` | T-003, T-006 | TC-DOCX-006, TC-DOCX-007 | E2E test |
+| FR-004 | Functional | §FR-004 | TM-01 | — | CLI: `md-mmd-pdf import` | T-007, T-008 | TC-DOCX-008, TC-DOCX-009 | Integration test |
+| FR-005 | Functional | §FR-005 | — | — | CLI: `md-mmd-pdf import` | T-009 | TC-DOCX-010, TC-DOCX-011, TC-DOCX-012 | Unit + Integration |
+| NFR-001 | Non-Functional | §NFR-001 | — | — | CI: `build:review/final` | T-005, T-006 | TC-PERF-DOCX-001, TC-PERF-DOCX-002 | Performance test |
+| NFR-002 | Non-Functional | §NFR-002 | — | — | CI runners | T-005, T-006 | TC-INT-DOCX-001, TC-INT-DOCX-002, TC-INT-DOCX-003 | Cross-platform test |
+| NFR-003 | Non-Functional | §NFR-003 | — | — | CLI: `md-mmd-pdf import` | T-009 | TC-DOCX-011 | Idempotency test |
+| NFR-004 | Non-Functional | §NFR-004 | — | — | CI: `build:review` | T-004, T-005 | TC-DOCX-004, TC-DOCX-005 | Preservation test |
+| NFR-SEC-001 | Security | §NFR-SEC-001 | TM-01 | — | CLI: `md-mmd-pdf import` | T-007, T-008 | TC-SEC-DOCX-001, TC-SEC-DOCX-002, TC-SEC-DOCX-003 | Security test |
+| NFR-SEC-002 | Security | §NFR-SEC-002 | TM-02 | — | CI: `build:final` | T-003, T-006 | TC-SEC-DOCX-004 | Snapshot test |
+| NFR-SEC-003 | Security | §NFR-SEC-003 | TM-03 | — | pre-commit / CI | T-013 | TC-SEC-DOCX-005, TC-SEC-DOCX-006 | Lint test |
+| TM-01 | Threat | — | §TM-01 | — | — | T-007, T-008 | TC-SEC-DOCX-001, TC-SEC-DOCX-002, TC-DOCX-008 | Malformed DOCX test |
+| TM-02 | Threat | — | §TM-02 | — | — | T-003, T-006 | TC-SEC-DOCX-004, TC-DOCX-006, TC-DOCX-007 | Snapshot diff test |
+| TM-03 | Threat | — | §TM-03 | — | — | T-013 | TC-SEC-DOCX-005, TC-SEC-DOCX-006 | Lua lint test |
+
+## Docs-Pipeline Verification Methods
+
+| Test ID | Type | Verify Method |
+|---------|------|---------------|
+| TC-DOCX-001 | Functional | Unit test + verify parsed metadata fields |
+| TC-DOCX-002 | Functional | Unit test + verify default status="open" |
+| TC-DOCX-003 | Functional | Integration test + verify heading binding |
+| TC-DOCX-004 | Functional | E2E test + verify review.docx comment count |
+| TC-DOCX-005 | Functional | E2E test + verify metadata in DOCX |
+| TC-DOCX-006 | Functional | E2E test + verify no [!COMMENT] in final.docx |
+| TC-DOCX-007 | Functional | E2E test + verify regular quotes preserved |
+| TC-DOCX-008 | Functional | Integration test + verify [!COMMENT] blocks added |
+| TC-DOCX-009 | Functional | Integration test + verify heading binding |
+| TC-DOCX-010 | Functional | Unit test + verify no duplicate added |
+| TC-DOCX-011 | Functional | Integration test + verify idempotency |
+| TC-DOCX-012 | Functional | Integration test + verify old block replaced |
+| TC-SEC-DOCX-001 | Security | Malformed DOCX test + verify rejection |
+| TC-SEC-DOCX-002 | Security | DOCX without comments.xml + verify warning |
+| TC-SEC-DOCX-003 | Security | Oversized DOCX test + verify rejection |
+| TC-SEC-DOCX-004 | Security | Snapshot test + verify clean final.docx |
+| TC-SEC-DOCX-005 | Security | Lua linting + verify 0 errors |
+| TC-SEC-DOCX-006 | Security | Lua linting failure + verify commit rejection |
+| TC-PERF-DOCX-001 | Performance | Time measurement (≤ 2 min) |
+| TC-PERF-DOCX-002 | Performance | Time measurement (≤ 2 min) |
+| TC-INT-DOCX-001 | Cross-platform | GitHub Actions ubuntu-latest |
+| TC-INT-DOCX-002 | Cross-platform | GitHub Actions windows-latest |
+| TC-INT-DOCX-003 | Cross-platform | GitHub Actions macos-latest |
+
+## Docs-Pipeline Definition of Done Checklist
+
+- [ ] Все FR docs-pipeline покрыты ≥1 Task и ≥1 Test
+- [ ] Все NFR docs-pipeline покрыты ≥1 Task, ≥1 Test и ≥1 Verify Method
+- [ ] Все NFR-SEC docs-pipeline покрывают ≥1 TM-NNN и имеют Security-тест
+- [ ] Все TM-NNN docs-pipeline имеют контроль и связанный NFR-SEC
+- [ ] Матрица Task → FR/NFR/TM docs-pipeline полностью построена
+

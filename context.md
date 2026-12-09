@@ -1,28 +1,35 @@
 # Context
-## Proposal
-- **Feature:** Markdown to PDF/DOCX with Comment Extraction
-- **Domain:** md-converter
-- **Security:** baseline (no PII, no secrets, no external integrations)
-- **Status:** ✅ Generated
 
 ## Threat Model
-- **Методология:** baseline (security_context: {"baseline": true})
-- **Обоснование:** проект не работает с персональными данными, секретами или внешними интеграциями. Обрабатывает локальные файлы Markdown/PDF/DOCX.
-- **Ключевые угрозы:** TM-01 (Low — malformed PDF), TM-02 (Low — malformed DOCX), TM-03 (Medium — missing XeLaTeX)
+- **Методология:** Baseline (минимальный)
+- **Обоснование:** `security_context: {baseline: true}` — внутренний
+  docs-пайплайн, нет PII/секретов/регуляторики, нет AI-компонентов
+- **Ключевые угрозы:** TM-01 (Medium), TM-02 (Medium), TM-03 (Low)
 
 ## Принятые ADR
-- ADR-001: CLI Interface (Accepted) — click + YAML config
-- ADR-002: Anchor-Based Rebinding (Accepted) — text matching, not line numbers
-- ADR-003: Graceful Error Handling (Accepted) — continue on error, warnings
-- ADR-004: YAML Configuration (Accepted) — config.yaml + CLI override
+- ADR-001: Pandoc as single source of truth (Accepted) — базовый
+- ADR-002: Разметка комментариев в Markdown и фильтрация при сборке (Accepted)
+  — связан с TM-02, реализован через Lua-фильтр
 
 ## Согласованные endpoints
-- Пока нет (CLI-инструмент, не REST API)
+- `md-mmd-pdf import` (CLI-команда) — обратный импорт комментариев из DOCX в Markdown
+  - `--docx <file>` — путь к DOCX с комментариями
+  - `--md <file>` — путь к исходному Markdown
+  - `--dry-run` — показать что будет изменено без записи
 
 ## Открытые вопросы
-- [ ] Нужно ли поддерживать дополнительные форматы входа (HTML, RTF)?
-- [ ] Требуется ли пакетная обработка нескольких документов?
-- [ ] Нужна ли поддержка пользовательских шаблонов LaTeX?
+- [ ] Хранить ли комментарии в отдельной ветке или в main?
+  - **Рекомендация:** в main, т.к. комментарии — часть истории документа
+  - **Влияние:** если в отдельной ветке — усложняется CI-пайплайн
 
 ## Пропущенные артефакты
-- Пока нет
+- (нет) — spec.md и tests.md для docs-pipeline созданы
+
+## Связь с md-converter
+Два пайплайна работают параллельно:
+| Пайплайн | Вход | Выход | Назначение |
+|---|---|---|---|
+| md-converter | Markdown | PDF + DOCX | Генерация финальных документов |
+| docs-pipeline | Markdown | review.docx + final.docx | Ревью с заказчиком + финальная сборка |
+
+Оба используют один Markdown-источник и Pandoc.
