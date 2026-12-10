@@ -17,6 +17,11 @@
 - **Извлечение авторов** из обоих форматов
 - **Привязка комментариев** к строкам документа (anchor-based rebinding)
 - **Генерация таблиц** с комментариями и ответами в Markdown
+- **Видимые комментарии в Markdown** — блокquote с маркером `[!COMMENT]`
+- **Две сборки из одного источника** — review (с комментариями) и final (без)
+- **Lua-фильтр** `strip-comments.lua` для удаления комментариев при final-сборке
+- **Обратный импорт** комментариев из DOCX в Markdown (python-docx)
+- **Идентификация дубликатов** через хеш author+text
 
 ## Структура
 
@@ -31,15 +36,17 @@
 │       │   ├── threat-model.md
 │       │   ├── tasks.md     # T-001…T-050
 │       │   └── proposal.md
-│       └── conversations/   # Диалоги комментариев (спроектировано)
-│           ├── specs/
-│           ├── test-specs/
-│           ├── adr/
-│           ├── ci/
-│           ├── api/
-│           ├── design.md
-│           ├── tasks.md
-│           └── apply.md
+│       └── conversations/   # Диалоги комментариев (реализовано)
+│           ├── specs/       # FR/NFR требования
+│           ├── test-specs/  # Тест-кейсы
+│           ├── adr/         # ADR-002: разметка + Lua-фильтр
+│           ├── ci/          # strip-comments.lua
+│           ├── api/         # API-контракт CLI
+│           ├── docs/        # reference.docx generator
+│           ├── design.md    # Архитектура, потоки, стек
+│           ├── threat-model.md
+│           ├── tasks.md     # T-001…T-013
+│           └── proposal.md
 ├── text.md                  # Исходный Markdown
 ├── text.pdf                 # Сгенерированный PDF
 ├── text_with_comments.md    # Markdown с комментариями
@@ -52,6 +59,10 @@
 │   ├── unified.json         # Объединённые комментарии
 │   └── text3_table.md       # Таблица комментарий/ответ
 ├── scripts/                 # Вспомогательные скрипты
+│   ├── migrate_comments.py  # Мигратор HTML→[!COMMENT] разметки
+│   ├── import_comments.py   # Обратный импорт из DOCX в Markdown
+│   ├── validate_docx.py     # Валидация структуры DOCX
+│   └── generate_reference_docx.py  # Генерация reference.docx
 ├── generate.sh              # Кроссплатформенная генерация PDF
 ├── generate-pdf.ps1         # PowerShell-скрипт генерации PDF
 ├── generate-docx.py         # Генерация DOCX
@@ -164,11 +175,64 @@ md-mmd-pdf extract comments/*.pdf comments/*.docx -o result.json
 python -m pytest tests/ -v
 ```
 
-32 unit-теста покрывают:
+50 unit-тестов покрывают:
 - CLI-интерфейс (4 теста)
 - Конфигурацию (7 тестов)
 - Извлечение комментариев из PDF/DOCX (10 тестов)
 - Graceful fallback и anchor-based rebinding (11 тестов)
+- Сборку review/final DOCX (6 тестов)
+- Обратный импорт из DOCX (5 тестов)
+- Безопасность и валидацию DOCX (7 тестов)
+
+## Конвертация Markdown → DOCX (conversations)
+
+Пайплайн для работы с комментариями заказчика:
+
+### Маркировка комментариев
+
+Комментарии хранятся в Markdown как blockquote с маркером `[!COMMENT]`:
+
+```markdown
+> [!COMMENT] Иванов И.И., 2024-06-10
+> Предлагаю изменить формулировку в этом абзаце.
+>
+> Статус: открыт
+```
+
+### Две сборки из одного источника
+
+| Job | Описание |
+|---|---|
+| `build:review` | DOCX со всеми комментариями (для ревью заказчиком) |
+| `build:final` | DOCX без комментариев (через Lua-фильтр) |
+
+### Обратный импорт
+
+```bash
+python scripts/import_comments.py --docx review.docx --md document.md
+```
+
+- Извлекает «живые» комментарии из `word/comments.xml`
+- Дописывает их в Markdown как новые блоки `[!COMMENT]`
+- Привязка к ближайшему заголовку
+- Дедупликация по хешу author+text (идемпотентность)
+- `--dry-run` — показать без записи
+
+### Валидация
+
+```bash
+python scripts/validate_docx.py file.docx
+```
+
+Проверяет: валидный ZIP, наличие `word/comments.xml`, корректность XML.
+
+### Миграция
+
+```bash
+python scripts/migrate_comments.py existing.md [--dry-run] [--date YYYY-MM-DD]
+```
+
+Конвертирует HTML-комментарии `<!-- Автор: текст -->` в формат `[!COMMENT]`.
 
 ## GitHub Actions
 
