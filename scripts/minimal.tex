@@ -1,0 +1,112 @@
+\documentclass[
+  12pt,
+  a4paper,
+  oneside
+]{article}
+
+% --- Packages ---
+\usepackage{microtype}
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fontspec}
+\usepackage{babel}
+
+% --- Fonts ---
+\setmainfont{Arial}[
+  BoldFont = Arial Bold,
+  ItalicFont = Arial Italic,
+  BoldItalicFont = Arial Bold Italic
+]
+\setsansfont{Arial}
+\setmonofont{Consolas}
+
+% --- Colors ---
+\definecolor{primary}{RGB}{33, 33, 33}
+\definecolor{accent}{RGB}{0, 122, 204}
+\definecolor{secondary}{RGB}{120, 120, 120}
+
+% --- Geometry ---
+\geometry{
+  top=25mm,
+  bottom=25mm,
+  left=20mm,
+  right=20mm,
+  headheight=3ex,
+  headsep=2ex
+}
+
+% --- Title formatting ---
+\titleformat{\section}
+  {\normalfont\fontsize{18pt}{22pt}\selectfont\bfseries}
+  {}
+  {0em}
+  {}
+[\titlerule\vspace{3pt}]
+
+\titleformat{\subsection}
+  {\normalfont\fontsize{14pt}{18pt}\selectfont\bfseries}
+  {}
+  {0em}
+  {}
+
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{12pt}{15pt}\selectfont\itshape}
+  {}
+  {0em}
+  {}
+
+% --- Hyperref ---
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  citecolor=accent,
+  bookmarksnumbered=true,
+  bookmarksopen=true
+}
+
+% --- Spacing ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8em}
+\titlespacing*{\section}{0pt}{1.5em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.6em}
+
+% --- Header ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{secondary}{\small Document}}
+\fancyhead[R]{\textcolor{secondary}{\small \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Begin ---
+\begin{document}
+
+$if(title)$
+{
+  \centering
+  \vspace*{2cm}
+  {\Huge \bfseries \textcolor{primary}{$title$}}
+  \vspace{0.5cm}
+  \rule{8cm}{0.4pt}
+  \par
+}
+$endif$
+
+$if(toc)$
+{
+  \setcounter{tocdepth}{2}
+  \tableofcontents
+  \newpage
+}
+$endif$
+
+$body$
+
+\end{document}

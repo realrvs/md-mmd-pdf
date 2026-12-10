@@ -9,13 +9,11 @@ class TestDecodePdfString:
 
     def test_utf16be_with_bom(self):
         """Test decoding UTF-16BE string with BOM."""
-        # "A" in UTF-16BE is 0041, with BOM FEFF
         result = decode_pdf_string("<FEFF0041>")
         assert result == "A"
 
     def test_utf16be_russian(self):
         """Test decoding Russian text."""
-        # "Т" in UTF-16BE is 0422
         result = decode_pdf_string("<FEFF0422>")
         assert result == "Т"
 
@@ -36,9 +34,30 @@ class TestExtractPdfComments:
     def test_pdf_file_not_found(self, tmp_path):
         """Test handling of non-existent PDF file."""
         pdf_file = tmp_path / "nonexistent.pdf"
-        # Should raise an exception or return empty list
         with pytest.raises(Exception):
             extract_pdf_comments(str(pdf_file))
+
+    def test_pdf_without_annotations(self, tmp_path):
+        """Test PDF without annotations returns empty list."""
+        import pymupdf
+        pdf_file = tmp_path / "empty.pdf"
+        doc = pymupdf.open()
+        doc.new_page()
+        doc.save(str(pdf_file))
+        doc.close()
+
+        comments = extract_pdf_comments(str(pdf_file))
+        assert comments == []
+
+    def test_pdf_with_annotations(self):
+        """Test extraction from PDF with annotations."""
+        import pymupdf
+        pdf_file = "test-comments/test1.pdf"
+        comments = extract_pdf_comments(pdf_file)
+        assert len(comments) > 0
+        assert "content" in comments[0]
+        assert "author" in comments[0]
+        assert len(comments[0]["author"]) > 0
 
 
 class TestExtractDocxComments:
@@ -49,3 +68,23 @@ class TestExtractDocxComments:
         docx_file = tmp_path / "nonexistent.docx"
         with pytest.raises(Exception):
             extract_docx_comments(str(docx_file))
+
+    def test_docx_without_comments(self, tmp_path):
+        """Test DOCX without comments returns empty list."""
+        from docx import Document
+        docx_file = tmp_path / "empty.docx"
+        doc = Document()
+        doc.add_paragraph("Test text")
+        doc.save(str(docx_file))
+
+        comments = extract_docx_comments(str(docx_file))
+        assert comments == []
+
+    def test_docx_with_comments(self):
+        """Test extraction from DOCX with comments."""
+        docx_file = "test-comments/test1.docx"
+        comments = extract_docx_comments(docx_file)
+        assert len(comments) > 0
+        assert "text" in comments[0]
+        assert "author" in comments[0]
+        assert "bound_to" in comments[0]
