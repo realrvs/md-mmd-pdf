@@ -7,15 +7,16 @@
 
 Convert Markdown to DOCX with automatic comment extraction from DOCX annotations.
 
-## Возможности
+## Features
 
 - **DOCX generation** from Markdown via Pandoc
 - **Comment extraction** from DOCX comments
 - **Author extraction** from comments
 - **Comment binding** to document text lines
 - **Table generation** with comments and responses in Markdown format
+- **Live Word comments** — converting Markdown comments to real Word annotations
 
-## Структура
+## Structure
 
 ```
 ├── text.md                  # Source Markdown
@@ -33,7 +34,7 @@ Convert Markdown to DOCX with automatic comment extraction from DOCX annotations
 └── README.md
 ```
 
-## Быстрый старт
+## Quick Start
 
 ### Generate DOCX
 
@@ -41,63 +42,24 @@ Convert Markdown to DOCX with automatic comment extraction from DOCX annotations
 python generate-docx.py
 ```
 
-### Извлечение комментариев
+### Extract Comments
 
 ```bash
 md-mmd-pdf extract file1.docx file2.docx -o comments.json
 ```
 
-## Требования
+## Requirements
 
 - Pandoc 3.x
 - Python 3.12+ with libraries: `python-docx`
 
-## Платформы
-
-| Функция | Windows | Linux | macOS |
-|---------|---------|-------|-------|
-| Генерация PDF | ✅ | ✅ | ✅ |
-| Генерация DOCX | ✅ | ✅ | ✅ |
-| Извлечение комментариев | ✅ | ✅ | ✅ |
-
-> **Важно:** для генерации PDF требуется XeLaTeX (TinyTeX или MiKTeX).
-> На Linux/macOS Arial нужно установить отдельно:
-> - **Linux:** `sudo apt install fonts-mscorefonts-installer`
-> - **macOS:** скачайте шрифт и поместите в `~/Library/Fonts/`
-
-## Установка
+## Installation
 
 ```bash
 pip install -e .
 ```
 
-Или через requirements.txt:
-
-```bash
-pip install -r requirements.txt
-```
-
-## Конфигурация
-
-Создайте `config.yaml` для изменения настроек без правки кода:
-
-```yaml
-markdown_file: "document.md"
-pdf_output: "output.pdf"
-docx_output: "output.docx"
-latex_style: "style.tex"
-fonts:
-  main: "Arial"
-  mono: "Consolas"
-  size: 12
-margins:
-  top: 25
-  bottom: 25
-  left: 20
-  right: 20
-```
-
-CLI поддерживает параметр `-c` для указания своего конфига:
+## Usage
 
 ```bash
 # Generate DOCX
@@ -107,70 +69,25 @@ md-mmd-pdf docx -i document.md -o document.docx
 md-mmd-pdf extract comments/*.docx -o result.json
 ```
 
-## Тесты
+## Live Word Comments Pipeline
+
+Generate real Word annotations from Markdown comments:
 
 ```bash
-python -m pytest tests/ -v
+# 1. Create clean DOCX
+python generate-docx.py
+
+# 2. Export comments to Markdown (from existing DOCX)
+python scripts/export_comments_to_md.py
+
+# 3. Apply comments to clean DOCX
+python scripts/apply_comments.py \
+    --docx document.docx \
+    --comments comments_export.md \
+    --output document_final.docx
 ```
 
-50 unit-тестов покрывают:
-- CLI-интерфейс (4 теста)
-- Конфигурацию (7 тестов)
-- Извлечение комментариев из PDF/DOCX (10 тестов)
-- Graceful fallback и anchor-based rebinding (11 тестов)
-- Сборку review/final DOCX (6 тестов)
-- Обратный импорт из DOCX (5 тестов)
-- Безопасность и валидацию DOCX (7 тестов)
-
-## Конвертация Markdown → DOCX (conversations)
-
-Пайплайн для работы с комментариями заказчика:
-
-### Маркировка комментариев
-
-Комментарии хранятся в Markdown как blockquote с маркером `[!COMMENT]`:
-
-```markdown
-> [!COMMENT] Иванов И.И., 2024-06-10
-> Предлагаю изменить формулировку в этом абзаце.
->
-> Статус: открыт
-```
-
-### Две сборки из одного источника
-
-| Job | Описание |
-|---|---|
-| `build:review` | DOCX со всеми комментариями (для ревью заказчиком) |
-| `build:final` | DOCX без комментариев (через Lua-фильтр) |
-
-### Обратный импорт
-
-```bash
-python scripts/import_comments.py --docx review.docx --md document.md
-```
-
-- Извлекает «живые» комментарии из `word/comments.xml`
-- Дописывает их в Markdown как новые блоки `[!COMMENT]`
-- Привязка к ближайшему заголовку
-- Дедупликация по хешу author+text (идемпотентность)
-- `--dry-run` — показать без записи
-
-### Валидация
-
-```bash
-python scripts/validate_docx.py file.docx
-```
-
-Проверяет: валидный ZIP, наличие `word/comments.xml`, корректность XML.
-
-### Миграция
-
-```bash
-python scripts/migrate_comments.py existing.md [--dry-run] [--date YYYY-MM-DD]
-```
-
-Конвертирует HTML-комментарии `<!-- Автор: текст -->` в формат `[!COMMENT]`.
+This creates **real Word bubbles** (comments) in the margins, not just text.
 
 ## GitHub Actions
 
@@ -181,6 +98,6 @@ The project includes a GitHub Actions workflow that automatically processes DOCX
 3. Binds comments to document text
 4. Creates a PR comment with a results table
 
-## Лицензия
+## License
 
 MIT
