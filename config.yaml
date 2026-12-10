@@ -1,0 +1,35 @@
+# Конфигурация md-mmd-pdf
+
+# Путь к исходному Markdown-файлу
+markdown_file: "text.md"
+
+# Путь к выходному PDF-файлу
+pdf_output: "text.pdf"
+
+# Путь к выходному DOCX-файлу
+docx_output: "text.docx"
+
+# Путь к файлу стилей LaTeX
+latex_style: "style.tex"
+
+# Шрифты
+fonts:
+  main: "Arial"
+  mono: "Consolas"
+  size: 12
+
+# Поля страницы (в мм)
+margins:
+  top: 25
+  bottom: 25
+  left: 20
+  right: 20
+
+# Папка с комментариями
+comments_dir: "comments"
+
+# Выходной файл для объединённых комментариев
+unified_output: "comments/unified.json"
+
+# Выходной Markdown с комментариями
+comments_markdown: "text_with_comments.md"

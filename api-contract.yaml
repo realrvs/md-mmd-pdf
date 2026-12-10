@@ -1,0 +1,43 @@
+# API Contract: N/A
+
+## Status
+Not Applicable
+
+## Reason
+`md-mmd-pdf` is a CLI tool, not a REST API. There are no HTTP endpoints, no authentication, and no network communication.
+
+All functionality is accessed through the command line:
+
+```bash
+# Generate PDF
+md-mmd-pdf pdf -i document.md -o document.pdf
+
+# Generate DOCX
+md-mmd-pdf docx -i document.md -o document.docx
+
+# Extract comments
+md-mmd-pdf extract file1.pdf file2.docx -o result.json
+```
+
+## CLI Interface Summary
+
+| Command | Description | Parameters |
+|---------|-------------|------------|
+| `md-mmd-pdf pdf` | Generate PDF from Markdown | `-i INPUT`, `-o OUTPUT`, `-s STYLE`, `-c CONFIG` |
+| `md-mmd-pdf docx` | Generate DOCX from Markdown | `-i INPUT`, `-o OUTPUT`, `-c CONFIG` |
+| `md-mmd-pdf extract` | Extract comments from files | `FILES...`, `-o OUTPUT`, `-c CONFIG` |
+| `md-mmd-pdf --help` | Show help | — |
+
+## Exit Codes
+
+| Code | Description |
+|------|-------------|
+| 0 | Success |
+| 1 | Error (missing files, missing dependencies, etc.) |
+
+## Notes
+
+- No authentication required
+- No network requests during processing
+- All files processed locally
+- Configuration via `config.yaml` or CLI arguments

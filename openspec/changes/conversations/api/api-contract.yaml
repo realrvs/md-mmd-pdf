@@ -1,0 +1,75 @@
+openapi: "3.1.0"
+info:
+  title: Comments Import CLI Contract
+  version: "1.0.0"
+  description: Внутренний контракт скрипта import_comments.py (CLI, не HTTP)
+security:
+  - none: []
+components:
+  securitySchemes:
+    none:
+      type: apiKey
+      in: header
+      name: X-Internal
+      description: Внутренний запуск, auth не требуется (baseline)
+  schemas:
+    ImportResult:
+      type: object
+      required: [imported, skipped, errors]
+      properties:
+        imported:
+          type: integer
+        skipped:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+    ErrorResponse:
+      type: object
+      required: [error_code, message]
+      properties:
+        error_code:
+          type: string
+        message:
+          type: string
+paths:
+  /import:
+    post:
+      summary: Импортировать комментарии из DOCX в Markdown
+      operationId: import_comments
+      security:
+        - none: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [docx_path, md_path]
+              properties:
+                docx_path:
+                  type: string
+                md_path:
+                  type: string
+            examples:
+              default:
+                value:
+                  docx_path: "review.docx"
+                  md_path: "document.md"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "400":
+          description: Bad Request (невалидный DOCX / нет comments.xml)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: DOCX или Markdown не найден
+        "500":
+          description: Internal Server Error

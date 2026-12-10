@@ -1,0 +1,102 @@
+name: Docs Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:review:
+    name: Build review DOCX
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pandoc
+        uses: pandoc/actions/setup-pandoc@v1
+        with:
+          pandoc-version: '3.x'
+
+      - name: Install Python dependencies
+        run: |
+          pip install python-docx
+
+      - name: Build review DOCX
+        run: |
+          pandoc \
+            text.md \
+            --reference-docx=openspec/changes/conversations/docs/reference.docx \
+            --output=review.docx \
+            --standalone
+
+      - name: Upload review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-docx
+          path: review.docx
+          retention-days: 7
+
+  build:final:
+    name: Build final DOCX (no comments)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: build:review
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pandoc
+        uses: pandoc/actions/setup-pandoc@v1
+        with:
+          pandoc-version: '3.x'
+
+      - name: Build final DOCX with Lua filter
+        run: |
+          pandoc \
+            text.md \
+            --lua-filter=openspec/changes/conversations/ci/strip-comments.lua \
+            --output=final.docx \
+            --standalone
+
+      - name: Upload final artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-docx
+          path: final.docx
+          retention-days: 7
+
+  lint-lua:
+    name: Lint Lua filter
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install luacheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luarocks
+          sudo luarocks install luacheck
+
+      - name: Run luacheck
+        run: |
+          luacheck openspec/changes/conversations/ci/strip-comments.lua
