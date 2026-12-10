@@ -4,90 +4,38 @@
 [![Pandoc](https://img.shields.io/badge/Pandoc-3.x-blue.svg)](https://pandoc.org/)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5391FE.svg?logo=powershell&logoColor=white)](https://microsoft.com/powershell)
-[![LaTeX](https://img.shields.io/badge/LaTeX-008080.svg?logo=latex&logoColor=white)](https://www.latex-project.org/)
 
-Конвертация Markdown в PDF и DOCX с автоматическим извлечением комментариев из аннотаций.
+Convert Markdown to DOCX with automatic comment extraction from DOCX annotations.
 
 ## Возможности
 
-- **Генерация PDF** из Markdown через Pandoc и XeLaTeX
-- **Минималистичное оформление** — Arial, заголовки, шапка, оглавление
-- **Генерация DOCX** из Markdown с сохранением структуры
-- **Извлечение комментариев** из PDF-аннотаций и DOCX-комментариев
-- **Извлечение авторов** из обоих форматов
-- **Привязка комментариев** к строкам документа (anchor-based rebinding)
-- **Генерация таблиц** с комментариями и ответами в Markdown
-- **Видимые комментарии в Markdown** — блокquote с маркером `[!COMMENT]`
-- **Две сборки из одного источника** — review (с комментариями) и final (без)
-- **Lua-фильтр** `strip-comments.lua` для удаления комментариев при final-сборке
-- **Обратный импорт** комментариев из DOCX в Markdown (python-docx)
-- **Идентификация дубликатов** через хеш author+text
+- **DOCX generation** from Markdown via Pandoc
+- **Comment extraction** from DOCX comments
+- **Author extraction** from comments
+- **Comment binding** to document text lines
+- **Table generation** with comments and responses in Markdown format
 
 ## Структура
 
 ```
-├── openspec/                # OpenSpec v1.x документация
-│   └── changes/
-│       ├── comments/        # Плоское извлечение комментариев (реализовано)
-│       │   ├── specs/       # FR/NFR требования
-│       │   ├── test-specs/  # Тест-кейсы
-│       │   ├── adr/         # Архитектурные решения
-│       │   ├── design.md    # Архитектура
-│       │   ├── threat-model.md
-│       │   ├── tasks.md     # T-001…T-050
-│       │   └── proposal.md
-│       └── conversations/   # Диалоги комментариев (реализовано)
-│           ├── specs/       # FR/NFR требования
-│           ├── test-specs/  # Тест-кейсы
-│           ├── adr/         # ADR-002: разметка + Lua-фильтр
-│           ├── ci/          # strip-comments.lua
-│           ├── api/         # API-контракт CLI
-│           ├── docs/        # reference.docx generator
-│           ├── design.md    # Архитектура, потоки, стек
-│           ├── threat-model.md
-│           ├── tasks.md     # T-001…T-013
-│           └── proposal.md
-├── text.md                  # Исходный Markdown
-├── text.pdf                 # Сгенерированный PDF
-├── text_with_comments.md    # Markdown с комментариями
-├── text_with_comments.docx  # DOCX с комментариями
-├── images/                  # Изображения
-├── comments/                # Файлы с комментариями
-│   ├── text1.pdf / text1.docx
-│   ├── text2.pdf / text2.docx
-│   ├── text3.docx           # LibreOffice комментарии
-│   ├── unified.json         # Объединённые комментарии
-│   └── text3_table.md       # Таблица комментарий/ответ
-├── scripts/                 # Вспомогательные скрипты
-│   ├── migrate_comments.py  # Мигратор HTML→[!COMMENT] разметки
-│   ├── import_comments.py   # Обратный импорт из DOCX в Markdown
-│   ├── validate_docx.py     # Валидация структуры DOCX
-│   └── generate_reference_docx.py  # Генерация reference.docx
-├── generate.sh              # Кроссплатформенная генерация PDF
-├── generate-pdf.ps1         # PowerShell-скрипт генерации PDF
-├── generate-docx.py         # Генерация DOCX
-├── process_comments.py      # Обработка комментариев
-├── style.tex                # Стили оформления LaTeX
-├── md_mmd_pdf/              # Python-пакет
-│   ├── cli.py               # CLI-интерфейс
-│   ├── config.py            # Загрузчик конфигурации
-│   └── commands/            # Команды
-├── tests/                   # Unit-тесты (32 теста)
-├── pyproject.toml           # Конфигурация Python-пакета
+├── text.md                  # Source Markdown
+├── text_with_comments.md    # Markdown with comments
+├── text_with_comments.docx  # DOCX with comments
+├── images/                  # Images
+├── comments/                # Comment files
+│   ├── text1.docx
+│   ├── text2.docx
+│   ├── text3.docx           # LibreOffice comments
+│   ├── unified.json         # Merged comments
+│   └── text3_table.md       # Comment/response table
+├── generate-docx.py         # DOCX generation script
+├── pyproject.toml           # Python package configuration
 └── README.md
 ```
 
 ## Быстрый старт
 
-### Генерация PDF
-
-```bash
-./generate.sh
-# или с опциями
-./generate.sh -i input.md -o output.pdf -s style.tex
-```
-
-### Генерация DOCX
+### Generate DOCX
 
 ```bash
 python generate-docx.py
@@ -96,14 +44,13 @@ python generate-docx.py
 ### Извлечение комментариев
 
 ```bash
-md-mmd-pdf extract file1.pdf file2.docx -o comments.json
+md-mmd-pdf extract file1.docx file2.docx -o comments.json
 ```
 
 ## Требования
 
 - Pandoc 3.x
-- TinyTeX / MiKTeX (XeLaTeX)
-- Python 3.12+ с библиотеками: `pymupdf`, `python-docx`
+- Python 3.12+ with libraries: `python-docx`
 
 ## Платформы
 
@@ -153,20 +100,11 @@ margins:
 CLI поддерживает параметр `-c` для указания своего конфига:
 
 ```bash
-md-mmd-pdf pdf -c my-config.yaml
-```
-
-## Использование
-
-```bash
-# Генерация PDF
-md-mmd-pdf pdf -i document.md -o document.pdf
-
-# Генерация DOCX
+# Generate DOCX
 md-mmd-pdf docx -i document.md -o document.docx
 
-# Извлечение комментариев из файлов
-md-mmd-pdf extract comments/*.pdf comments/*.docx -o result.json
+# Extract comments from files
+md-mmd-pdf extract comments/*.docx -o result.json
 ```
 
 ## Тесты
@@ -236,21 +174,12 @@ python scripts/migrate_comments.py existing.md [--dry-run] [--date YYYY-MM-DD]
 
 ## GitHub Actions
 
-В проекте есть GitHub Actions workflow, который автоматически обрабатывает PDF и DOCX файлы в pull requests. При создании PR с файлами комментариев workflow:
+The project includes a GitHub Actions workflow that automatically processes DOCX files in pull requests. When you create a PR with comment files, the workflow:
 
-1. Находит все PDF и DOCX файлы в PR
-2. Извлекает комментарии и авторов
-3. Привязывает комментарии к тексту документа
-4. Создаёт комментарий в PR с таблицей результатов
-
-## Поведение на краевых случаях
-
-- **PDF без аннотаций** — создаётся пустая таблица, ошибок нет
-- **DOCX без комментариев** — создаётся пустая таблица, ошибок нет
-- **Вложенные аннотации** — извлекаются все аннотации на странице
-- **Файл не найден** — выводится предупреждение, обработка продолжается
-- **Пустой PDF/DOCX** — создаётся пустая таблица, ошибок нет
-- **Файл открыт в другом процессе** — выводится ошибка чтения, обработка продолжается
+1. Detects all DOCX files in the PR
+2. Extracts comments and authors
+3. Binds comments to document text
+4. Creates a PR comment with a results table
 
 ## Лицензия
 
