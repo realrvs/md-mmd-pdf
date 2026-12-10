@@ -14,6 +14,7 @@ Convert Markdown to DOCX with automatic comment extraction from DOCX annotations
 - **Author extraction** from comments
 - **Comment binding** to document text lines
 - **Table generation** with comments and responses in Markdown format
+- **Live Word comments** — converting Markdown comments to real Word annotations
 
 ## Structure
 
@@ -67,6 +68,26 @@ md-mmd-pdf docx -i document.md -o document.docx
 # Extract comments from files
 md-mmd-pdf extract comments/*.docx -o result.json
 ```
+
+## Live Word Comments Pipeline
+
+Generate real Word annotations from Markdown comments:
+
+```bash
+# 1. Create clean DOCX
+python generate-docx.py
+
+# 2. Export comments to Markdown (from existing DOCX)
+python scripts/export_comments_to_md.py
+
+# 3. Apply comments to clean DOCX
+python scripts/apply_comments.py \
+    --docx document.docx \
+    --comments comments_export.md \
+    --output document_final.docx
+```
+
+This creates **real Word bubbles** (comments) in the margins, not just text.
 
 ## GitHub Actions
 
