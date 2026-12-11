@@ -1,0 +1,56 @@
+@startuml C4-Containers
+!theme plain
+skinparam backgroundColor white
+skinparam rectangle {
+    BackgroundColor white
+    BorderColor #333333
+    BorderThickness 2
+    RoundCorner 10
+}
+skinparam actor {
+    BackgroundColor white
+    BorderColor #333333
+    BorderThickness 2
+}
+skinparam database {
+    BackgroundColor #f1f8e9
+    BorderColor #388e3c
+    BorderThickness 2
+}
+skinparam component {
+    BackgroundColor #e3f2fd
+    BorderColor #1976d2
+    BorderThickness 2
+    RoundCorner 10
+}
+skinparam arrowColor #333333
+skinparam linetype ortho
+
+title C4 Container Diagram - md-mmd-pdf
+
+actor User as "Author /\nReviewer" as U
+
+rectangle "CLI Layer\nPython/click" as CLI
+database "Markdown\nSource" as MD
+database "DOCX\nDocuments" as DOCX
+database "YAML\n(threads.yaml)" as YAML
+database "JSON\n(comments)" as JSON
+database "Lua\nFilter" as LUA
+
+rectangle "Pandoc 3.x" as PANDOC
+
+U -right-> CLI "md-mmd-pdf\nextract, docx,\npdf, import"
+
+CLI -down-> MD "text.md"
+CLI -down-> DOCX "review.docx\nfinal.docx"
+CLI -down-> YAML "comments/\nthreads.yaml"
+CLI -down-> JSON "comments/\nunified.json"
+
+CLI -right-> PANDOC "Markdown -> DOCX/PDF"
+
+PANDOC -down-> DOCX "review.docx\n(with comments)"
+PANDOC -down-> DOCX "final.docx\n(comments stripped)"
+
+CLI -down-> LUA "strip-comments.lua"
+
+@enduml
