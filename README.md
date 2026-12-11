@@ -5,324 +5,233 @@
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5391FE.svg?logo=powershell&logoColor=white)](https://microsoft.com/powershell)
 
-Convert Markdown to DOCX with automatic comment extraction from DOCX annotations.
+Конвертация Markdown в DOCX с автоматическим извлечением комментариев из аннотаций DOCX.
 
-## Features
+## Возможности
 
-- **DOCX generation** from Markdown via Pandoc
-- **Comment extraction** from DOCX comments
-- **Author extraction** from comments
-- **Comment binding** to document text lines
-- **Table generation** with comments and responses in Markdown format
-- **Live Word comments** — converting Markdown comments to real Word annotations
-- **Threaded comment journal** — structured YAML-based discussion tracking
-- **CI integration** — automatic PR comment extraction and posting
+- **Генерация DOCX** из Markdown через Pandoc
+- **Извлечение комментариев** из аннотаций DOCX
+- **Извлечение авторов** из комментариев
+- **Привязка комментариев** к строкам текста документа
+- **Генерация таблиц** с комментариями и ответами в формате Markdown
+- **Живые комментарии Word** — конвертация Markdown-комментариев в реальные аннотации Word
+- **Журнал потоковых обсуждений** — структурированное отслеживание обсуждений на основе YAML
+- **CI-интеграция** — автоматическое извлечение и публикация комментариев в PR
 
-## Architecture
+## Архитектура
 
-C4 model diagrams (3 levels):
+Диаграммы модели C4 (3 уровня):
 
-### System Context (Level 1)
+### Контекст системы (Уровень 1)
 
-```plantuml
-@startuml C4-System-Context
-!theme plain
-skinparam backgroundColor white
-skinparam rectangle {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam actor {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-}
-skinparam database {
-    BackgroundColor #f1f8e9
-    BorderColor #388e3c
-    BorderThickness 2
-}
-skinparam component {
-    BackgroundColor #e3f2fd
-    BorderColor #1976d2
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam arrowColor #333333
-skinparam linetype ortho
+```mermaid
+C4Context
+  title Система контекста — md-mmd-pdf
 
-title C4 System Context Diagram - md-mmd-pdf
+  Person(user, "Автор /\nРецензент", "Редактирует markdown,\nизучает комментарии,\nгенерирует документы")
+  System(system, "md-mmd-pdf\nКонвейер комментариев\nи документов", "Инструмент и CI-пайплайн\nдля конвертации Markdown\nв DOCX с комментариями")
 
-actor User as "Author / Reviewer" as U
-rectangle "md-mmd-pdf\nComment & Document Pipeline" as SYSTEM
+  System_Ext(pandoc, "Pandoc 3.x", "Основной движок\nконвертации\nMarkdown → DOCX/PDF")
+  System_Ext(github, "GitHub API", "Публикация\nкомментариев\nв Pull Request")
+  System_Ext(filesys, "Файловая система", "Хранение файлов:\nDOCX, PDF,\nYAML, Markdown,\nJSON, Lua")
 
-rel -right-> U "Reviews comments\nGenerates documents"
-U -right-> SYSTEM "markdown, docx, yaml"
+  Rel(user, system, "использует")
+  Rel(system, pandoc, "конвертирует")
+  Rel(system, github, "публикует")
+  Rel(system, filesys, "читает/записывает")
 
-rectangle "Pandoc 3.x" as PANDOC
-rectangle "GitHub API" as GITHUB
-database "File System\n(DOCX, PDF, YAML,\nMarkdown, JSON, Lua)" as FS
-
-rel -up-> PANDOC "Markdown -> DOCX/PDF"
-rel -down-> GITHUB "Post PR comments"
-rel -down-> FS "Read/Write files"
-
-rel -right-> U "CLI: md-mmd-pdf\nSubcommands: pdf, docx,\nextract, import"
-@enduml
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-### Containers (Level 2)
+### Контейнеры (Уровень 2)
 
-```plantuml
-@startuml C4-Containers
-!theme plain
-skinparam backgroundColor white
-skinparam rectangle {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam actor {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-}
-skinparam database {
-    BackgroundColor #f1f8e9
-    BorderColor #388e3c
-    BorderThickness 2
-}
-skinparam component {
-    BackgroundColor #e3f2fd
-    BorderColor #1976d2
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam arrowColor #333333
-skinparam linetype ortho
+```mermaid
+C4Container
+  title Контейнеры — md-mmd-pdf
 
-title C4 Container Diagram - md-mmd-pdf
+  Person(user, "Автор /\nРецензент", "")
+  System_Boundary(cli, "CLI") {
+    Component(cmd_line, "CLI Layer\nPython/click", "Маршрутизация команд\nзагрузка конфигурации")
+  }
 
-actor User as "Author /\nReviewer" as U
+  System_Ext(pandoc, "Pandoc 3.x", "Конвертация\nMarkdown → DOCX/PDF")
 
-rectangle "CLI Layer\nPython/click" as CLI
-database "Markdown\nSource" as MD
-database "DOCX\nDocuments" as DOCX
-database "YAML\n(threads.yaml)" as YAML
-database "JSON\n(comments)" as JSON
-database "Lua\nFilter" as LUA
+  Container_Ext(markdown, "Markdown\nSource", "Исходные файлы\ntext.md", "Текст документов")
+  Container_Ext(docx, "DOCX\nDocuments", "Выводимые файлы\nreview.docx, final.docx", "Финальные документы")
+  Container_Ext(yaml, "YAML\n(threads.yaml)", "Структурированные\nобсуждения", "Потоковые комментарии")
+  Container_Ext(json, "JSON\n(comments)", "Извлечённые\nкомментарии", "unified.json")
+  Container_Ext(lua, "Lua\nFilter", "Фильтр Pandoc\nstrip-comments.lua", "Удаление [!COMMENT]")
 
-rectangle "Pandoc 3.x" as PANDOC
+  Rel(user, cmd_line, "вызывает команды:\nextract, docx, pdf, import")
+  Rel(cmd_line, markdown, "читает")
+  Rel(cmd_line, docx, "создаёт")
+  Rel(cmd_line, yaml, "работает с")
+  Rel(cmd_line, json, "работает с")
+  Rel(cmd_line, pandoc, "вызывает для\nконвертации")
+  Rel(pandoc, docx, "review.docx\n(with comments)")
+  Rel(pandoc, docx, "final.docx\n(comments stripped)")
+  Rel(cmd_line, lua, "применяет")
 
-U -right-> CLI "md-mmd-pdf\nextract, docx,\npdf, import"
-
-CLI -down-> MD "text.md"
-CLI -down-> DOCX "review.docx\nfinal.docx"
-CLI -down-> YAML "comments/\nthreads.yaml"
-CLI -down-> JSON "comments/\nunified.json"
-
-CLI -right-> PANDOC "Markdown -> DOCX/PDF"
-
-PANDOC -down-> DOCX "review.docx\n(with comments)"
-PANDOC -down-> DOCX "final.docx\n(comments stripped)"
-
-CLI -down-> LUA "strip-comments.lua"
-
-@enduml
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
 ```
 
-### Components (Level 3)
+### Компоненты (Уровень 3)
 
-```plantuml
-@startuml C4-Components
-!theme plain
-skinparam backgroundColor white
-skinparam rectangle {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam actor {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-}
-skinparam database {
-    BackgroundColor #f1f8e9
-    BorderColor #388e3c
-    BorderThickness 2
-}
-skinparam component {
-    BackgroundColor #e3f2fd
-    BorderColor #1976d2
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam arrowColor #333333
-skinparam linetype ortho
+```mermaid
+C4Component
+  title Компоненты — docs-pipeline
 
-title C4 Component Diagram - docs-pipeline
+  Person(user, "Автор /\nРецензент", "")
+  System_Boundary(pipeline, "docs-pipeline") {
+    Component(export, "export_comments_to_md.py", "Экспорт комментариев\nDOCX → threads.yaml", "Язык: Python")
+    Component(merge, "merge_comments.py", "Слияние комментариев\nDOCX + threads.yaml → update", "Язык: Python")
+    Component(apply, "apply_comments.py", "Применение комментариев\nthreads.yaml → DOCX", "Язык: Python")
+    Component(render, "render_register.py", "Генерация журнала\nthreads.yaml → comments_register.md", "Язык: Python")
+    Component(import_, "import_comments.py", "Обратный импорт\nDOCX → append [!COMMENT] к MD", "Язык: Python")
+  }
 
-actor User as "Author /\nReviewer" as U
+  Container_Ext(yaml, "threads.yaml", "Структурированные\nобсуждения", "Формат: YAML")
+  Container_Ext(md, "comments_export.md", "Читаемый формат\nкомментариев", "Формат: Markdown")
+  Container_Ext(register, "comments_register.md", "Журнал комментариев\nс таблицами", "Формат: Markdown")
+  Container_Ext(docx, "document.docx", "Чистый документ\nбез комментариев", "Формат: DOCX")
+  Container_Ext(final, "document_final.docx", "Документ с\nживыми комментариями\nWord", "Формат: DOCX")
 
-rectangle "docs-pipeline" as PIPELINE
+  Rel(user, export, "предоставляет\nDOCX с комментариями")
+  Rel(export, yaml, "генерирует")
+  Rel(export, md, "генерирует")
+  Rel(yaml, merge, "обновление\nduplicates")
+  Rel(merge, yaml, "обновлённый")
+  Rel(yaml, apply, "применяет\nк чистому DOCX")
+  Rel(apply, final, "создаёт\nlive comments")
+  Rel(yaml, render, "генерирует\njournal")
+  Rel(render, register, "создаёт\nMarkdown")
+  Rel(import_, docx, "reverse import\n[!COMMENT] blocks")
 
-component "export_comments_to_md.py" as EXPORT
-component "merge_comments.py" as MERGE
-component "apply_comments.py" as APPLY
-component "render_register.py" as RENDER
-component "import_comments.py" as IMPORT
-
-database "threads.yaml" as YAML
-database "comments_export.md" as MD
-database "comments_register.md" as REGISTER
-database "document.docx" as DOCX
-database "document_final.docx" as FINAL
-
-U -right-> EXPORT "DOCX с комментариями"
-EXPORT -down-> YAML "structured threads"
-EXPORT -down-> MD "human-readable"
-
-YAML -right-> MERGE "update + add entries"
-MERGE -down-> YAML "updated threads"
-
-YAML -down-> APPLY "apply to clean DOCX"
-APPLY -right-> FINAL "DOCX с живыми\nкомментариями Word"
-
-YAML -down-> RENDER "generate register"
-RENDER -right-> REGISTER "Markdown journal"
-
-IMPORT -down-> DOCX "reverse import\n[!COMMENT] blocks"
-
-@enduml
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-## Structure
+## Структура проекта
 
 ```
-├── text.md                  # Source Markdown
-├── text_with_comments.md    # Markdown with comments
-├── text_with_comments.docx  # DOCX with comments
-├── images/                  # Images + C4 diagrams
-├── comments/                # Comment files
-│   ├── threads.yaml         # Threaded comment journal (YAML)
-│   ├── all_comments.json    # Aggregated comments
-│   ├── extracted.json       # Raw PDF annotations
-│   ├── unified.json         # Matched comments
-│   └── *.docx               # Source DOCX files
-├── scripts/                 # Pipeline scripts
+├── text.md                  # Исходный Markdown
+├── text_with_comments.md    # Markdown с комментариями
+├── text_with_comments.docx  # DOCX с комментариями
+├── images/                  # Изображения + диаграммы C4
+├── comments/                # Файлы комментариев
+│   ├── threads.yaml         # Журнал потоковых обсуждений (YAML)
+│   ├── all_comments.json    # Агрегированные комментарии
+│   ├── extracted.json       # Сырые аннотации PDF
+│   ├── unified.json         # Привязанные комментарии
+│   └── *.docx               # Исходные DOCX-файлы
+├── scripts/                 # Скрипты пайплайна
 │   ├── export_comments_to_md.py  # DOCX -> threads.yaml + MD
-│   ├── merge_comments.py         # DOCX + threads.yaml -> update
-│   ├── apply_comments.py         # threads.yaml -> DOCX with comments
+│   ├── merge_comments.py         # DOCX + threads.yaml -> обновление
+│   ├── apply_comments.py         # threads.yaml -> DOCX с комментариями
 │   ├── render_register.py        # threads.yaml -> register.md
-│   ├── import_comments.py        # DOCX -> append [!COMMENT] to MD
-│   └── validate_docx.py          # DOCX structure validation
-├── md_mmd_pdf/              # Python package
-│   ├── cli.py               # CLI entry point (click)
-│   ├── config.py            # Configuration loader
-│   └── commands/            # Command implementations
-│       ├── docx.py          # DOCX generator
-│       └── extract.py       # Comment extractor
-├── openspec/                # OpenSpec change sets
-│   ├── comments/            # Initial comment pipeline
-│   ├── conversations/       # Comment markup + filtering
-│   └── comment-register/    # Threaded discussion journal
-├── tests/                   # Test suite
-│   ├── test_build.py        # Build pipeline tests
-│   ├── test_extract.py      # Comment extraction tests
-│   ├── test_import.py       # Reverse import tests
-│   ├── test_merge.py        # Merge algorithm tests
-│   ├── test_e2e.py          # End-to-end pipeline test
-│   └── test_full_cycle.py   # Full cycle with Word emulation
+│   ├── import_comments.py        # DOCX -> добавление [!COMMENT] в MD
+│   └── validate_docx.py          # Валидация структуры DOCX
+├── md_mmd_pdf/              # Python-пакет
+│   ├── cli.py               # Точка входа CLI (click)
+│   ├── config.py            # Загрузчик конфигурации
+│   └── commands/            # Реализация команд
+│       ├── docx.py          # Генератор DOCX
+│       └── extract.py       # Извлекатель комментариев
+├── openspec/                # Наборы изменений OpenSpec
+│   ├── comments/            # Начальный пайплайн комментариев
+│   ├── conversations/       # Разметка комментариев + фильтрация
+│   └── comment-register/    # Журнал потоковых обсуждений
+├── tests/                   # Набор тестов
+│   ├── test_build.py        # Тесты пайплайна сборки
+│   ├── test_extract.py      # Тесты извлечения комментариев
+│   ├── test_import.py       # Тесты обратного импорта
+│   ├── test_merge.py        # Тесты алгоритма слияния
+│   ├── test_e2e.py          # Тест полного пайплайна
+│   └── test_full_cycle.py   # Полный цикл с эмуляцией Word
 ├── .github/workflows/       # GitHub Actions
-│   ├── docs.yml             # Review + final DOCX build
-│   └── process-comments.yml # PR comment extraction
-├── config.yaml              # Project configuration
-├── pyproject.toml           # Python package configuration
+│   ├── docs.yml             # Сборка review + final DOCX
+│   └── process-comments.yml # Извлечение комментариев в PR
+├── config.yaml              # Конфигурация проекта
+├── pyproject.toml           # Конфигурация Python-пакета
 └── README.md
 ```
 
-## Quick Start
+## Быстрый старт
 
-### Generate DOCX
+### Генерация DOCX
 
 ```bash
 python generate-docx.py
 ```
 
-### Extract Comments
+### Извлечение комментариев
 
 ```bash
 md-mmd-pdf extract file1.docx file2.docx -o comments.json
 ```
 
-## Requirements
+## Требования
 
 - Pandoc 3.x
-- Python 3.12+ with libraries: `python-docx`
+- Python 3.12+ с библиотеками: `python-docx`
 
-## Installation
+## Установка
 
 ```bash
 pip install -e .
 ```
 
-## Usage
+## Использование
 
 ```bash
-# Generate DOCX
+# Генерация DOCX
 md-mmd-pdf docx -i document.md -o document.docx
 
-# Extract comments from files
+# Извлечение комментариев из файлов
 md-mmd-pdf extract comments/*.docx -o result.json
 ```
 
-## Live Word Comments Pipeline
+## Пайплайн живых комментариев Word
 
-Generate real Word annotations from Markdown comments:
+Генерация реальных аннотаций Word из Markdown-комментариев:
 
 ```bash
-# 1. Create clean DOCX
+# 1. Создание чистого DOCX
 python generate-docx.py
 
-# 2. Export comments to Markdown (from existing DOCX)
+# 2. Экспорт комментариев в Markdown (из существующего DOCX)
 python scripts/export_comments_to_md.py
 
-# 3. Apply comments to clean DOCX
+# 3. Применение комментариев к чистому DOCX
 python scripts/apply_comments.py \
     --docx document.docx \
     --comments comments_export.md \
     --output document_final.docx
 ```
 
-This creates **real Word bubbles** (comments) in the margins, not just text.
+Это создаёт **реальные пузыри комментариев Word** (comments) в полях, а не просто текст.
 
-## Threaded Comment Pipeline
+## Пайплайн потоковых обсуждений
 
-Structured YAML-based comment journal with merge, apply, and render:
+Структурированный журнал комментариев на основе YAML со слиянием, применением и рендерингом:
 
 ```bash
-# 1. Export comments from DOCX with comments
+# 1. Экспорт комментариев из DOCX с комментариями
 python scripts/export_comments_to_md.py \
     --docx review.docx \
     --yaml comments/threads.yaml
 
-# 2. Merge additional comments from updated DOCX
+# 2. Слияние дополнительных комментариев из обновлённого DOCX
 python scripts/merge_comments.py \
     --docx review_updated.docx \
     --yaml comments/threads.yaml
 
-# 3. Apply comments to clean DOCX
+# 3. Применение комментариев к чистому DOCX
 python scripts/apply_comments.py \
     --docx document.docx \
     --yaml comments/threads.yaml \
     --output document_final.docx
 
-# 4. Generate comment register
+# 4. Генерация журнала комментариев
 python scripts/render_register.py \
     --yaml comments/threads.yaml \
     --output comments_register.md
@@ -330,13 +239,13 @@ python scripts/render_register.py \
 
 ## GitHub Actions
 
-The project includes a GitHub Actions workflow that automatically processes DOCX files in pull requests. When you create a PR with comment files, the workflow:
+Проект включает GitHub Actions-пайплайн, который автоматически обрабатывает DOCX-файлы в pull requests. При создании PR с файлами комментариев пайплайн:
 
-1. Detects all DOCX files in the PR
-2. Extracts comments and authors
-3. Binds comments to document text
-4. Creates a PR comment with a results table
+1. Определяет все DOCX-файлы в PR
+2. Извлекает комментарии и авторов
+3. Привязывает комментарии к тексту документа
+4. Создаёт комментарий в PR с таблицей результатов
 
-## License
+## Лицензия
 
 MIT
