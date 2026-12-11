@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Создаёт Markdown-файл с комментариями из DOCX.
+Экспорт комментариев из DOCX в Markdown и YAML.
 
 Показывает:
 - Текст, к которому привязан комментарий
@@ -10,35 +10,42 @@
 Использование:
     python scripts/export_comments_to_md.py \
         --input test_chain_comments.docx \
-        --output comments_export.md
+        --md comments_export.md \
+        --yaml comments/threads.yaml
 """
 
-import sys
-import zipfile
-import xml.etree.ElementTree as ET
+import argparse
 import re
+import sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from pathlib import Path
 
 
+COMMENT_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+COMMENT_ATTR = '{' + COMMENT_NS + '}'
+
+
 def extract_comments_from_docx(docx_path: str) -> list:
-    """Извлекает комментарии из DOCX с привязками к тексту."""
+    """Извлекает комментарии из DOCX с source_id (w:id)."""
+    import zipfile
+    
     with zipfile.ZipFile(docx_path, 'r') as zf:
         xml_content = zf.read('word/comments.xml')
         tree = ET.fromstring(xml_content)
     
-    NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
     comments = []
     
-    for c in tree.findall('w:comment', NS):
-        cid = c.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}id')
-        author = c.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}author', 'Unknown')
+    for c in tree.findall(f'{COMMENT_ATTR}comment'):
+        cid = c.get(f'{COMMENT_ATTR}id')
+        author = c.get(f'{COMMENT_ATTR}author', 'Unknown')
         text = ''
-        for t in c.iter('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t'):
+        for t in c.iter(f'{COMMENT_ATTR}t'):
             if t.text:
                 text += t.text
         
         comments.append({
-            'id': cid,
+            'source_id': cid,
             'author': author,
             'text': text.strip(),
         })
@@ -49,15 +56,14 @@ def extract_comments_from_docx(docx_path: str) -> list:
 def extract_paragraphs_with_comments(docx_path: str) -> list:
     """Извлекает параграфы с привязанными комментариями."""
     from docx import Document
+    
     doc = Document(docx_path)
     
     result = []
     for i, p in enumerate(doc.paragraphs):
         xml = p._element.xml
         if 'commentReference' in xml:
-            # Ищем w:id="..." внутри commentReference
             matches = re.findall(r'w:id="(\d+)"', xml)
-            # Убираем дубликаты, сохраняя порядок
             seen = set()
             unique_ids = []
             for m in matches:
@@ -77,10 +83,8 @@ def extract_paragraphs_with_comments(docx_path: str) -> list:
 
 def build_comment_tree(paragraphs: list, comments: list) -> list:
     """Строит дерево комментариев по цепочкам."""
-    # Создаём словарь комментариев
-    comment_map = {c['id']: c for c in comments}
+    comment_map = {c['source_id']: c for c in comments}
     
-    # Группируем по параграфам
     chains = []
     for para in paragraphs:
         para_comments = []
@@ -115,19 +119,15 @@ def generate_md(chains: list, output_path: str) -> None:
         
         chain_num += 1
         
-        # Заголовок цепочки
         lines.append(f"## Цепочка #{chain_num}")
         lines.append("")
-        
-        # Текст, к которому привязаны комментарии
         lines.append(f"**Привязано к параграфу {chain['paragraph_index']}**")
         lines.append("")
         lines.append(f"> {chain['paragraph_text']}")
         lines.append("")
         
-        # Комментарии
-        for i, comment in enumerate(chain['comments'], 1):
-            lines.append(f"### #{comment['id']} | {comment['author']}")
+        for comment in chain['comments']:
+            lines.append(f"### #{comment['source_id']} | {comment['author']}")
             lines.append("")
             lines.append(f"> {comment['text']}")
             lines.append("")
@@ -135,7 +135,6 @@ def generate_md(chains: list, output_path: str) -> None:
         lines.append("---")
         lines.append("")
     
-    # Сводка по авторам
     lines.append("## Сводка по авторам")
     lines.append("")
     author_counts = {}
@@ -148,7 +147,6 @@ def generate_md(chains: list, output_path: str) -> None:
         lines.append(f"- **{author}**: {count} комментарий(ев)")
     lines.append("")
     
-    # Записываем
     output = Path(output_path)
     output.write_text('\n'.join(lines), encoding='utf-8')
     print(f"[OK] Markdown создан: {output_path}")
@@ -156,23 +154,105 @@ def generate_md(chains: list, output_path: str) -> None:
     print(f"  Всего комментариев: {sum(len(c['comments']) for c in chains)}")
 
 
+def generate_yaml(chains: list, output_path: str) -> None:
+    """Генерирует YAML-файл с threads.yaml структурой."""
+    import yaml
+    
+    threads = []
+    thread_num = 0
+    
+    for chain in chains:
+        if not chain['comments']:
+            continue
+        
+        thread_num += 1
+        thread_id = f"TH-{thread_num:03d}"
+        
+        # Собираем source_ids для thread
+        source_ids = [c['source_id'] for c in chain['comments'] if c['source_id']]
+        
+        # Вычисляем anchor_hash
+        anchor = chain['paragraph_text'][:100]
+        anchor_hash = f"sha256:{hash(anchor.encode('utf-8')) & 0xFFFFFFFF:08x}"
+        
+        # Создаём entries
+        entries = []
+        for i, comment in enumerate(chain['comments']):
+            entry_id = f"C-{thread_num * 100 + i + 1:03d}"
+            parent_id = None
+            if i > 0:
+                parent_id = entries[-1]['id']
+            
+            entries.append({
+                'id': entry_id,
+                'source_id': comment['source_id'],
+                'author': comment['author'],
+                'timestamp': datetime.now(timezone.utc).isoformat(),
+                'text': comment['text'],
+                'parent_id': parent_id,
+            })
+        
+        threads.append({
+            'id': thread_id,
+            'anchor': anchor,
+            'anchor_hash': anchor_hash,
+            'status': 'open',
+            'created': datetime.now(timezone.utc).isoformat(),
+            'source_ids': source_ids,
+            'entries': entries,
+        })
+    
+    yaml_data = {'threads': threads}
+    
+    output = Path(output_path)
+    with open(output, 'w', encoding='utf-8') as f:
+        yaml.dump(yaml_data, f, allow_unicode=True, default_flow_style=False)
+    
+    print(f"[OK] YAML создан: {output_path}")
+    print(f"  Threads: {len(threads)}")
+
+
 def main():
-    input_path = 'test_chain_comments.docx'
-    output_path = 'comments_export.md'
+    parser = argparse.ArgumentParser(
+        description='Экспорт комментариев из DOCX в Markdown и YAML'
+    )
+    parser.add_argument(
+        '--input', '-i', required=True,
+        help='Входной DOCX с комментариями',
+    )
+    parser.add_argument(
+        '--md', '-m', default='comments_export.md',
+        help='Выходной Markdown (по умолчанию: comments_export.md)',
+    )
+    parser.add_argument(
+        '--yaml', '-y', default='comments/threads.yaml',
+        help='Выходной YAML (по умолчанию: comments/threads.yaml)',
+    )
+    
+    args = parser.parse_args()
+    
+    if not Path(args.input).exists():
+        print(f"Error: DOCX not found: {args.input}", file=sys.stderr)
+        sys.exit(1)
     
     print("Извлечение комментариев из DOCX...")
-    comments = extract_comments_from_docx(input_path)
+    comments = extract_comments_from_docx(args.input)
     print(f"  Найдено {len(comments)} комментариев")
     
     print("\nИзвлечение параграфов с привязками...")
-    paragraphs = extract_paragraphs_with_comments(input_path)
+    paragraphs = extract_paragraphs_with_comments(args.input)
     print(f"  Найдено {len(paragraphs)} привязок")
     
     print("\nПостроение цепочек...")
     chains = build_comment_tree(paragraphs, comments)
     
-    print("\nГенерация Markdown...")
-    generate_md(chains, output_path)
+    if args.md:
+        print("\nГенерация Markdown...")
+        generate_md(chains, args.md)
+    
+    if args.yaml:
+        print("\nГенерация YAML...")
+        generate_yaml(chains, args.yaml)
 
 
 if __name__ == '__main__':

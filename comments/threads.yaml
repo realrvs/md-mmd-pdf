@@ -1,0 +1,87 @@
+threads:
+- anchor: 1. Введение
+  anchor_hash: sha256:16c61c48
+  created: '2026-12-10T07:52:42.174135+00:00'
+  entries:
+  - author: Иванов И.И.
+    id: C-101
+    parent_id: null
+    source_id: '0'
+    text: Предлагаю добавить метрику обработки ошибок в таблицу. Это критично для
+      production-среды.
+    timestamp: '2026-12-10T07:52:42.174135+00:00'
+  - author: Роман Соколов
+    id: C-102
+    parent_id: C-101
+    source_id: '1'
+    text: принято
+    timestamp: '2026-12-10T07:52:42.174135+00:00'
+  id: TH-001
+  source_ids:
+  - '0'
+  - '1'
+  status: open
+- anchor: 'Основные технические параметры системы:'
+  anchor_hash: sha256:13fa0e77
+  created: '2026-12-10T07:52:42.174135+00:00'
+  entries:
+  - author: Петрова А.С.
+    id: C-201
+    parent_id: null
+    source_id: '2'
+    text: Согласен. Также нужно добавить колонку 'Приоритет' для каждого параметра.
+    timestamp: '2026-12-10T07:52:42.174135+00:00'
+  id: TH-002
+  source_ids:
+  - '2'
+  status: open
+- anchor: 3. Функциональные требования
+  anchor_hash: sha256:ca317ccc
+  created: '2026-12-10T07:52:42.174135+00:00'
+  entries:
+  - author: Сидоров К.В.
+    id: C-301
+    parent_id: null
+    source_id: '3'
+    text: 'Отличная идея. Приоритеты: P0 - производительность, P1 - нагрузка, P2 -
+      время отклика.'
+    timestamp: '2026-12-10T07:52:42.174135+00:00'
+  id: TH-003
+  source_ids:
+  - '3'
+  status: open
+- anchor: Извлечение комментариев из аннотаций
+  anchor_hash: sha256:febbc4c4
+  created: '2026-12-10T07:52:42.174135+00:00'
+  entries:
+  - author: Козлова М.А.
+    id: C-401
+    parent_id: null
+    source_id: '4'
+    text: Добавьте поддержку формата PDF для полноты картины.
+    timestamp: '2026-12-10T07:52:42.174135+00:00'
+  - author: Роман Соколов
+    id: C-402
+    parent_id: C-401
+    source_id: '5'
+    text: Требует обсуждения
+    timestamp: '2026-12-10T07:52:42.174135+00:00'
+  id: TH-004
+  source_ids:
+  - '4'
+  - '5'
+  status: open
+- anchor: Документ подведён итоги и рекомендации по дальнейшему развитию системы.
+  anchor_hash: sha256:407ba730
+  created: '2026-12-10T07:52:42.174135+00:00'
+  entries:
+  - author: Иванов И.И.
+    id: C-501
+    parent_id: null
+    source_id: '6'
+    text: Рекомендую добавить раздел с планом внедрения и сроками.
+    timestamp: '2026-12-10T07:52:42.174135+00:00'
+  id: TH-005
+  source_ids:
+  - '6'
+  status: open
