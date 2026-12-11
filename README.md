@@ -24,181 +24,90 @@
 
 ### Контекст системы (Уровень 1)
 
-```plantuml
-@startuml C4-System-Context
-!theme plain
-skinparam backgroundColor white
-skinparam rectangle {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam actor {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-}
-skinparam database {
-    BackgroundColor #f1f8e9
-    BorderColor #388e3c
-    BorderThickness 2
-}
-skinparam component {
-    BackgroundColor #e3f2fd
-    BorderColor #1976d2
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam arrowColor #333333
-skinparam linetype ortho
+```mermaid
+C4Context
+  title Система контекста — md-mmd-pdf
 
-title C4 System Context Diagram - md-mmd-pdf
+  Person(user, "Автор /\nРецензент", "Редактирует markdown,\nизучает комментарии,\nгенерирует документы")
+  System(system, "md-mmd-pdf\nКонвейер комментариев\nи документов", "Инструмент и CI-пайплайн\nдля конвертации Markdown\nв DOCX с комментариями")
 
-actor User as "Author / Reviewer" as U
-rectangle "md-mmd-pdf\nComment & Document Pipeline" as SYSTEM
+  System_Ext(pandoc, "Pandoc 3.x", "Основной движок\nконвертации\nMarkdown → DOCX/PDF")
+  System_Ext(github, "GitHub API", "Публикация\nкомментариев\nв Pull Request")
+  System_Ext(filesys, "Файловая система", "Хранение файлов:\nDOCX, PDF,\nYAML, Markdown,\nJSON, Lua")
 
-rel -right-> U "Reviews comments\nGenerates documents"
-U -right-> SYSTEM "markdown, docx, yaml"
+  Rel(user, system, "использует")
+  Rel(system, pandoc, "конвертирует")
+  Rel(system, github, "публикует")
+  Rel(system, filesys, "читает/записывает")
 
-rectangle "Pandoc 3.x" as PANDOC
-rectangle "GitHub API" as GITHUB
-database "File System\n(DOCX, PDF, YAML,\nMarkdown, JSON, Lua)" as FS
-
-rel -up-> PANDOC "Markdown -> DOCX/PDF"
-rel -down-> GITHUB "Post PR comments"
-rel -down-> FS "Read/Write files"
-
-rel -right-> U "CLI: md-mmd-pdf\nSubcommands: pdf, docx,\nextract, import"
-@enduml
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ### Контейнеры (Уровень 2)
 
-```plantuml
-@startuml C4-Containers
-!theme plain
-skinparam backgroundColor white
-skinparam rectangle {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam actor {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-}
-skinparam database {
-    BackgroundColor #f1f8e9
-    BorderColor #388e3c
-    BorderThickness 2
-}
-skinparam component {
-    BackgroundColor #e3f2fd
-    BorderColor #1976d2
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam arrowColor #333333
-skinparam linetype ortho
+```mermaid
+C4Container
+  title Контейнеры — md-mmd-pdf
 
-title C4 Container Diagram - md-mmd-pdf
+  Person(user, "Автор /\nРецензент", "")
+  System_Boundary(cli, "CLI") {
+    Component(cmd_line, "CLI Layer\nPython/click", "Маршрутизация команд\nзагрузка конфигурации")
+  }
 
-actor User as "Author /\nReviewer" as U
+  System_Ext(pandoc, "Pandoc 3.x", "Конвертация\nMarkdown → DOCX/PDF")
 
-rectangle "CLI Layer\nPython/click" as CLI
-database "Markdown\nSource" as MD
-database "DOCX\nDocuments" as DOCX
-database "YAML\n(threads.yaml)" as YAML
-database "JSON\n(comments)" as JSON
-database "Lua\nFilter" as LUA
+  Container_Ext(markdown, "Markdown\nSource", "Исходные файлы\ntext.md", "Текст документов")
+  Container_Ext(docx, "DOCX\nDocuments", "Выводимые файлы\nreview.docx, final.docx", "Финальные документы")
+  Container_Ext(yaml, "YAML\n(threads.yaml)", "Структурированные\nобсуждения", "Потоковые комментарии")
+  Container_Ext(json, "JSON\n(comments)", "Извлечённые\nкомментарии", "unified.json")
+  Container_Ext(lua, "Lua\nFilter", "Фильтр Pandoc\nstrip-comments.lua", "Удаление [!COMMENT]")
 
-rectangle "Pandoc 3.x" as PANDOC
+  Rel(user, cmd_line, "вызывает команды:\nextract, docx, pdf, import")
+  Rel(cmd_line, markdown, "читает")
+  Rel(cmd_line, docx, "создаёт")
+  Rel(cmd_line, yaml, "работает с")
+  Rel(cmd_line, json, "работает с")
+  Rel(cmd_line, pandoc, "вызывает для\nконвертации")
+  Rel(pandoc, docx, "review.docx\n(with comments)")
+  Rel(pandoc, docx, "final.docx\n(comments stripped)")
+  Rel(cmd_line, lua, "применяет")
 
-U -right-> CLI "md-mmd-pdf\nextract, docx,\npdf, import"
-
-CLI -down-> MD "text.md"
-CLI -down-> DOCX "review.docx\nfinal.docx"
-CLI -down-> YAML "comments/\nthreads.yaml"
-CLI -down-> JSON "comments/\nunified.json"
-
-CLI -right-> PANDOC "Markdown -> DOCX/PDF"
-
-PANDOC -down-> DOCX "review.docx\n(with comments)"
-PANDOC -down-> DOCX "final.docx\n(comments stripped)"
-
-CLI -down-> LUA "strip-comments.lua"
-
-@enduml
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
 ```
 
 ### Компоненты (Уровень 3)
 
-```plantuml
-@startuml C4-Components
-!theme plain
-skinparam backgroundColor white
-skinparam rectangle {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam actor {
-    BackgroundColor white
-    BorderColor #333333
-    BorderThickness 2
-}
-skinparam database {
-    BackgroundColor #f1f8e9
-    BorderColor #388e3c
-    BorderThickness 2
-}
-skinparam component {
-    BackgroundColor #e3f2fd
-    BorderColor #1976d2
-    BorderThickness 2
-    RoundCorner 10
-}
-skinparam arrowColor #333333
-skinparam linetype ortho
+```mermaid
+C4Component
+  title Компоненты — docs-pipeline
 
-title C4 Component Diagram - docs-pipeline
+  Person(user, "Автор /\nРецензент", "")
+  System_Boundary(pipeline, "docs-pipeline") {
+    Component(export, "export_comments_to_md.py", "Экспорт комментариев\nDOCX → threads.yaml", "Язык: Python")
+    Component(merge, "merge_comments.py", "Слияние комментариев\nDOCX + threads.yaml → update", "Язык: Python")
+    Component(apply, "apply_comments.py", "Применение комментариев\nthreads.yaml → DOCX", "Язык: Python")
+    Component(render, "render_register.py", "Генерация журнала\nthreads.yaml → comments_register.md", "Язык: Python")
+    Component(import_, "import_comments.py", "Обратный импорт\nDOCX → append [!COMMENT] к MD", "Язык: Python")
+  }
 
-actor User as "Author /\nReviewer" as U
+  Container_Ext(yaml, "threads.yaml", "Структурированные\nобсуждения", "Формат: YAML")
+  Container_Ext(md, "comments_export.md", "Читаемый формат\nкомментариев", "Формат: Markdown")
+  Container_Ext(register, "comments_register.md", "Журнал комментариев\nс таблицами", "Формат: Markdown")
+  Container_Ext(docx, "document.docx", "Чистый документ\nбез комментариев", "Формат: DOCX")
+  Container_Ext(final, "document_final.docx", "Документ с\nживыми комментариями\nWord", "Формат: DOCX")
 
-rectangle "docs-pipeline" as PIPELINE
+  Rel(user, export, "предоставляет\nDOCX с комментариями")
+  Rel(export, yaml, "генерирует")
+  Rel(export, md, "генерирует")
+  Rel(yaml, merge, "обновление\nduplicates")
+  Rel(merge, yaml, "обновлённый")
+  Rel(yaml, apply, "применяет\nк чистому DOCX")
+  Rel(apply, final, "создаёт\nlive comments")
+  Rel(yaml, render, "генерирует\njournal")
+  Rel(render, register, "создаёт\nMarkdown")
+  Rel(import_, docx, "reverse import\n[!COMMENT] blocks")
 
-component "export_comments_to_md.py" as EXPORT
-component "merge_comments.py" as MERGE
-component "apply_comments.py" as APPLY
-component "render_register.py" as RENDER
-component "import_comments.py" as IMPORT
-
-database "threads.yaml" as YAML
-database "comments_export.md" as MD
-database "comments_register.md" as REGISTER
-database "document.docx" as DOCX
-database "document_final.docx" as FINAL
-
-U -right-> EXPORT "DOCX с комментариями"
-EXPORT -down-> YAML "structured threads"
-EXPORT -down-> MD "human-readable"
-
-YAML -right-> MERGE "update + add entries"
-MERGE -down-> YAML "updated threads"
-
-YAML -down-> APPLY "apply to clean DOCX"
-APPLY -right-> FINAL "DOCX с живыми\nкомментариями Word"
-
-YAML -down-> RENDER "generate register"
-RENDER -right-> REGISTER "Markdown journal"
-
-IMPORT -down-> DOCX "reverse import\n[!COMMENT] blocks"
-
-@enduml
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ## Структура проекта
