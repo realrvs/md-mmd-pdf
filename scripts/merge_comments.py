@@ -31,52 +31,77 @@ COMMENT_ATTR = '{' + COMMENT_NS + '}'
 def extract_comments_from_docx(docx_path: str) -> list:
     """Извлекает комментарии из DOCX с source_id (w:id) и anchor."""
     import zipfile
-    from docx import Document
     import re
-    
-    # Извлекаем comments.xml
+
     with zipfile.ZipFile(docx_path, 'r') as zf:
+        # Извлекаем comments.xml
         xml_content = zf.read('word/comments.xml')
         tree = ET.fromstring(xml_content)
-    
-    comments = {}
-    for c in tree.findall(f'{COMMENT_ATTR}comment'):
-        cid = c.get(f'{COMMENT_ATTR}id')
-        author = c.get(f'{COMMENT_ATTR}author', 'Unknown')
-        text = ''
-        for t in c.iter(f'{COMMENT_ATTR}t'):
-            if t.text:
-                text += t.text
-        comments[cid] = {
-            'source_id': cid,
-            'author': author,
-            'text': text.strip(),
-            'timestamp': datetime.now(timezone.utc).isoformat(),
-        }
-    
-    # Извлекаем anchor для каждого параграфа
-    doc = Document(docx_path)
-    paragraph_comments = {}  # index -> [source_ids]
-    for i, p in enumerate(doc.paragraphs):
-        xml = p._element.xml
-        if 'commentReference' in xml:
-            matches = re.findall(r'w:id="(\d+)"', xml)
-            seen = set()
-            for m in matches:
-                if m not in seen:
-                    seen.add(m)
-                    paragraph_comments.setdefault(i, []).append(m)
-    
+
+        comments = {}
+        for c in tree.findall(f'{COMMENT_ATTR}comment'):
+            cid = c.get(f'{COMMENT_ATTR}id')
+            author = c.get(f'{COMMENT_ATTR}author', 'Unknown')
+            text = ''
+            for t in c.iter(f'{COMMENT_ATTR}t'):
+                if t.text:
+                    text += t.text
+            comments[cid] = {
+                'source_id': cid,
+                'author': author,
+                'text': text.strip(),
+                'timestamp': datetime.now(timezone.utc).isoformat(),
+            }
+
+        # Извлекаем anchor для каждого параграфа из document.xml
+        doc_xml = zf.read('word/document.xml')
+        doc_tree = ET.fromstring(doc_xml)
+
+        paragraph_comments = {}  # index -> [(source_ids, text)]
+        para_idx = 0
+        # Итерируемся по всем w:p элементам в документе
+        for p in doc_tree.iter('{%s}p' % COMMENT_NS):
+            # Собираем текст параграфа
+            text_parts = []
+            has_comment_ref = False
+            comment_ids = []
+
+            # w:p содержит w:r, которые содержат commentReference или t
+            for run in p:
+                if 'r' in run.tag:
+                    for child in run:
+                        if 'commentReference' in child.tag:
+                            has_comment_ref = True
+                            cid = child.attrib.get('{%s}id' % COMMENT_NS)
+                            if not cid:
+                                m = re.search(
+                                    r'w:id="(\d+)"',
+                                    ET.tostring(child, encoding='unicode'),
+                                )
+                                if m:
+                                    cid = m.group(1)
+                            if cid:
+                                comment_ids.append(cid)
+                        elif 't' in child.tag:
+                            if child.text:
+                                text_parts.append(child.text)
+
+            para_text = ''.join(text_parts).strip()
+
+            if has_comment_ref and comment_ids:
+                paragraph_comments[para_idx] = (comment_ids, para_text)
+
+            para_idx += 1
+
     # Сопоставляем comments с anchors
     result = []
-    for para_idx, source_ids in paragraph_comments.items():
-        para_text = doc.paragraphs[para_idx].text.strip()
+    for para_idx, (source_ids, para_text) in paragraph_comments.items():
         for sid in source_ids:
             if sid in comments:
                 comments[sid]['anchor'] = para_text
                 comments[sid]['para_index'] = para_idx
                 result.append(comments[sid])
-    
+
     return result
 
 
@@ -145,9 +170,8 @@ def merge_comments(
         if existing_thread:
             entry = find_entry_by_source_id(existing_thread, source_id)
             if entry:
-                # Update existing entry
+                # Update existing entry (текст, но не timestamp)
                 entry['text'] = text
-                entry['timestamp'] = timestamp
                 actions.append(f"UPDATE {source_id} in {existing_thread['id']}")
                 continue
         
@@ -163,7 +187,6 @@ def merge_comments(
             existing_entry = find_entry_by_source_id(thread, source_id)
             if existing_entry:
                 existing_entry['text'] = text
-                existing_entry['timestamp'] = timestamp
                 actions.append(f"UPDATE {source_id} in {thread['id']}")
             else:
                 # Add new entry
@@ -223,7 +246,7 @@ def main():
         help='DOCX с комментариями',
     )
     parser.add_argument(
-        '--yaml', '-y', default='comments/threads.yaml',
+        '--yaml', '-y', '--threads', default='comments/threads.yaml',
         help='threads.yaml',
     )
     parser.add_argument(

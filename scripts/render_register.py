@@ -147,7 +147,7 @@ def main():
         description='Генерация comments_register.md из threads.yaml'
     )
     parser.add_argument(
-        '--yaml', '-y',
+        '--yaml', '-y', '--threads',
         default='comments/threads.yaml',
         help='Путь к threads.yaml (по умолчанию: comments/threads.yaml)',
     )

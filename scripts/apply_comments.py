@@ -246,7 +246,7 @@ def main():
         help='Входной DOCX (без комментариев)',
     )
     parser.add_argument(
-        '--yaml', '-y',
+        '--yaml', '-y', '--threads',
         help='threads.yaml (новый формат, предпочтительный)',
     )
     parser.add_argument(

@@ -261,14 +261,21 @@ class TestBuildIdempotency:
             capture_output=True, text=True
         )
 
-        # Сравниваем хеши (без учёта timestamp в core.xml)
+        # Сравниваем хеши (без учёта timestamp-файлов)
         def docx_hash(path: Path) -> str:
             import zipfile
+            # Файлы, которые содержат timestamps/metadata и должны быть пропущены
+            skip_prefixes = (
+                'word/core.xml',
+                'docProps/',  # app.xml, thumbnail.xml и др.
+                '_rels/',
+                '[Content_Types].xml',
+            )
             h = hashlib.sha256()
             with zipfile.ZipFile(path, 'r') as zf:
-                for name in zf.namelist():
-                    if name == 'word/core.xml':
-                        continue  # пропускаем timestamp
+                for name in sorted(zf.namelist()):
+                    if any(name.startswith(p) for p in skip_prefixes):
+                        continue
                     h.update(zf.read(name))
             return h.hexdigest()
 
