@@ -5,24 +5,24 @@
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5391FE.svg?logo=powershell&logoColor=white)](https://microsoft.com/powershell)
 
-Convert Markdown to DOCX with automatic comment extraction from DOCX annotations.
+Конвертация Markdown в DOCX с автоматическим извлечением комментариев из аннотаций DOCX.
 
-## Features
+## Возможности
 
-- **DOCX generation** from Markdown via Pandoc
-- **Comment extraction** from DOCX comments
-- **Author extraction** from comments
-- **Comment binding** to document text lines
-- **Table generation** with comments and responses in Markdown format
-- **Live Word comments** — converting Markdown comments to real Word annotations
-- **Threaded comment journal** — structured YAML-based discussion tracking
-- **CI integration** — automatic PR comment extraction and posting
+- **Генерация DOCX** из Markdown через Pandoc
+- **Извлечение комментариев** из аннотаций DOCX
+- **Извлечение авторов** из комментариев
+- **Привязка комментариев** к строкам текста документа
+- **Генерация таблиц** с комментариями и ответами в формате Markdown
+- **Живые комментарии Word** — конвертация Markdown-комментариев в реальные аннотации Word
+- **Журнал потоковых обсуждений** — структурированное отслеживание обсуждений на основе YAML
+- **CI-интеграция** — автоматическое извлечение и публикация комментариев в PR
 
-## Architecture
+## Архитектура
 
-C4 model diagrams (3 levels):
+Диаграммы модели C4 (3 уровня):
 
-### System Context (Level 1)
+### Контекст системы (Уровень 1)
 
 ```plantuml
 @startuml C4-System-Context
@@ -73,7 +73,7 @@ rel -right-> U "CLI: md-mmd-pdf\nSubcommands: pdf, docx,\nextract, import"
 @enduml
 ```
 
-### Containers (Level 2)
+### Контейнеры (Уровень 2)
 
 ```plantuml
 @startuml C4-Containers
@@ -134,7 +134,7 @@ CLI -down-> LUA "strip-comments.lua"
 @enduml
 ```
 
-### Components (Level 3)
+### Компоненты (Уровень 3)
 
 ```plantuml
 @startuml C4-Components
@@ -201,128 +201,128 @@ IMPORT -down-> DOCX "reverse import\n[!COMMENT] blocks"
 @enduml
 ```
 
-## Structure
+## Структура проекта
 
 ```
-├── text.md                  # Source Markdown
-├── text_with_comments.md    # Markdown with comments
-├── text_with_comments.docx  # DOCX with comments
-├── images/                  # Images + C4 diagrams
-├── comments/                # Comment files
-│   ├── threads.yaml         # Threaded comment journal (YAML)
-│   ├── all_comments.json    # Aggregated comments
-│   ├── extracted.json       # Raw PDF annotations
-│   ├── unified.json         # Matched comments
-│   └── *.docx               # Source DOCX files
-├── scripts/                 # Pipeline scripts
+├── text.md                  # Исходный Markdown
+├── text_with_comments.md    # Markdown с комментариями
+├── text_with_comments.docx  # DOCX с комментариями
+├── images/                  # Изображения + диаграммы C4
+├── comments/                # Файлы комментариев
+│   ├── threads.yaml         # Журнал потоковых обсуждений (YAML)
+│   ├── all_comments.json    # Агрегированные комментарии
+│   ├── extracted.json       # Сырые аннотации PDF
+│   ├── unified.json         # Привязанные комментарии
+│   └── *.docx               # Исходные DOCX-файлы
+├── scripts/                 # Скрипты пайплайна
 │   ├── export_comments_to_md.py  # DOCX -> threads.yaml + MD
-│   ├── merge_comments.py         # DOCX + threads.yaml -> update
-│   ├── apply_comments.py         # threads.yaml -> DOCX with comments
+│   ├── merge_comments.py         # DOCX + threads.yaml -> обновление
+│   ├── apply_comments.py         # threads.yaml -> DOCX с комментариями
 │   ├── render_register.py        # threads.yaml -> register.md
-│   ├── import_comments.py        # DOCX -> append [!COMMENT] to MD
-│   └── validate_docx.py          # DOCX structure validation
-├── md_mmd_pdf/              # Python package
-│   ├── cli.py               # CLI entry point (click)
-│   ├── config.py            # Configuration loader
-│   └── commands/            # Command implementations
-│       ├── docx.py          # DOCX generator
-│       └── extract.py       # Comment extractor
-├── openspec/                # OpenSpec change sets
-│   ├── comments/            # Initial comment pipeline
-│   ├── conversations/       # Comment markup + filtering
-│   └── comment-register/    # Threaded discussion journal
-├── tests/                   # Test suite
-│   ├── test_build.py        # Build pipeline tests
-│   ├── test_extract.py      # Comment extraction tests
-│   ├── test_import.py       # Reverse import tests
-│   ├── test_merge.py        # Merge algorithm tests
-│   ├── test_e2e.py          # End-to-end pipeline test
-│   └── test_full_cycle.py   # Full cycle with Word emulation
+│   ├── import_comments.py        # DOCX -> добавление [!COMMENT] в MD
+│   └── validate_docx.py          # Валидация структуры DOCX
+├── md_mmd_pdf/              # Python-пакет
+│   ├── cli.py               # Точка входа CLI (click)
+│   ├── config.py            # Загрузчик конфигурации
+│   └── commands/            # Реализация команд
+│       ├── docx.py          # Генератор DOCX
+│       └── extract.py       # Извлекатель комментариев
+├── openspec/                # Наборы изменений OpenSpec
+│   ├── comments/            # Начальный пайплайн комментариев
+│   ├── conversations/       # Разметка комментариев + фильтрация
+│   └── comment-register/    # Журнал потоковых обсуждений
+├── tests/                   # Набор тестов
+│   ├── test_build.py        # Тесты пайплайна сборки
+│   ├── test_extract.py      # Тесты извлечения комментариев
+│   ├── test_import.py       # Тесты обратного импорта
+│   ├── test_merge.py        # Тесты алгоритма слияния
+│   ├── test_e2e.py          # Тест полного пайплайна
+│   └── test_full_cycle.py   # Полный цикл с эмуляцией Word
 ├── .github/workflows/       # GitHub Actions
-│   ├── docs.yml             # Review + final DOCX build
-│   └── process-comments.yml # PR comment extraction
-├── config.yaml              # Project configuration
-├── pyproject.toml           # Python package configuration
+│   ├── docs.yml             # Сборка review + final DOCX
+│   └── process-comments.yml # Извлечение комментариев в PR
+├── config.yaml              # Конфигурация проекта
+├── pyproject.toml           # Конфигурация Python-пакета
 └── README.md
 ```
 
-## Quick Start
+## Быстрый старт
 
-### Generate DOCX
+### Генерация DOCX
 
 ```bash
 python generate-docx.py
 ```
 
-### Extract Comments
+### Извлечение комментариев
 
 ```bash
 md-mmd-pdf extract file1.docx file2.docx -o comments.json
 ```
 
-## Requirements
+## Требования
 
 - Pandoc 3.x
-- Python 3.12+ with libraries: `python-docx`
+- Python 3.12+ с библиотеками: `python-docx`
 
-## Installation
+## Установка
 
 ```bash
 pip install -e .
 ```
 
-## Usage
+## Использование
 
 ```bash
-# Generate DOCX
+# Генерация DOCX
 md-mmd-pdf docx -i document.md -o document.docx
 
-# Extract comments from files
+# Извлечение комментариев из файлов
 md-mmd-pdf extract comments/*.docx -o result.json
 ```
 
-## Live Word Comments Pipeline
+## Пайплайн живых комментариев Word
 
-Generate real Word annotations from Markdown comments:
+Генерация реальных аннотаций Word из Markdown-комментариев:
 
 ```bash
-# 1. Create clean DOCX
+# 1. Создание чистого DOCX
 python generate-docx.py
 
-# 2. Export comments to Markdown (from existing DOCX)
+# 2. Экспорт комментариев в Markdown (из существующего DOCX)
 python scripts/export_comments_to_md.py
 
-# 3. Apply comments to clean DOCX
+# 3. Применение комментариев к чистому DOCX
 python scripts/apply_comments.py \
     --docx document.docx \
     --comments comments_export.md \
     --output document_final.docx
 ```
 
-This creates **real Word bubbles** (comments) in the margins, not just text.
+Это создаёт **реальные пузыри комментариев Word** (comments) в полях, а не просто текст.
 
-## Threaded Comment Pipeline
+## Пайплайн потоковых обсуждений
 
-Structured YAML-based comment journal with merge, apply, and render:
+Структурированный журнал комментариев на основе YAML со слиянием, применением и рендерингом:
 
 ```bash
-# 1. Export comments from DOCX with comments
+# 1. Экспорт комментариев из DOCX с комментариями
 python scripts/export_comments_to_md.py \
     --docx review.docx \
     --yaml comments/threads.yaml
 
-# 2. Merge additional comments from updated DOCX
+# 2. Слияние дополнительных комментариев из обновлённого DOCX
 python scripts/merge_comments.py \
     --docx review_updated.docx \
     --yaml comments/threads.yaml
 
-# 3. Apply comments to clean DOCX
+# 3. Применение комментариев к чистому DOCX
 python scripts/apply_comments.py \
     --docx document.docx \
     --yaml comments/threads.yaml \
     --output document_final.docx
 
-# 4. Generate comment register
+# 4. Генерация журнала комментариев
 python scripts/render_register.py \
     --yaml comments/threads.yaml \
     --output comments_register.md
@@ -330,13 +330,13 @@ python scripts/render_register.py \
 
 ## GitHub Actions
 
-The project includes a GitHub Actions workflow that automatically processes DOCX files in pull requests. When you create a PR with comment files, the workflow:
+Проект включает GitHub Actions-пайплайн, который автоматически обрабатывает DOCX-файлы в pull requests. При создании PR с файлами комментариев пайплайн:
 
-1. Detects all DOCX files in the PR
-2. Extracts comments and authors
-3. Binds comments to document text
-4. Creates a PR comment with a results table
+1. Определяет все DOCX-файлы в PR
+2. Извлекает комментарии и авторов
+3. Привязывает комментарии к тексту документа
+4. Создаёт комментарий в PR с таблицей результатов
 
-## License
+## Лицензия
 
 MIT
