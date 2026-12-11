@@ -1,0 +1,46 @@
+@startuml C4-System-Context
+!theme plain
+skinparam backgroundColor white
+skinparam rectangle {
+    BackgroundColor white
+    BorderColor #333333
+    BorderThickness 2
+    RoundCorner 10
+}
+skinparam actor {
+    BackgroundColor white
+    BorderColor #333333
+    BorderThickness 2
+}
+skinparam database {
+    BackgroundColor #f1f8e9
+    BorderColor #388e3c
+    BorderThickness 2
+}
+skinparam component {
+    BackgroundColor #e3f2fd
+    BorderColor #1976d2
+    BorderThickness 2
+    RoundCorner 10
+}
+skinparam arrowColor #333333
+skinparam linetype ortho
+
+title C4 System Context Diagram - md-mmd-pdf
+
+actor User as "Author / Reviewer" as U
+rectangle "md-mmd-pdf\nComment & Document Pipeline" as SYSTEM
+
+rel -right-> U "Reviews comments\nGenerates documents"
+U -right-> SYSTEM "markdown, docx, yaml"
+
+rectangle "Pandoc 3.x" as PANDOC
+rectangle "GitHub API" as GITHUB
+database "File System\n(DOCX, PDF, YAML,\nMarkdown, JSON, Lua)" as FS
+
+rel -up-> PANDOC "Markdown -> DOCX/PDF"
+rel -down-> GITHUB "Post PR comments"
+rel -down-> FS "Read/Write files"
+
+rel -right-> U "CLI: md-mmd-pdf\nSubcommands: pdf, docx,\nextract, import"
+@enduml

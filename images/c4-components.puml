@@ -1,0 +1,62 @@
+@startuml C4-Components
+!theme plain
+skinparam backgroundColor white
+skinparam rectangle {
+    BackgroundColor white
+    BorderColor #333333
+    BorderThickness 2
+    RoundCorner 10
+}
+skinparam actor {
+    BackgroundColor white
+    BorderColor #333333
+    BorderThickness 2
+}
+skinparam database {
+    BackgroundColor #f1f8e9
+    BorderColor #388e3c
+    BorderThickness 2
+}
+skinparam component {
+    BackgroundColor #e3f2fd
+    BorderColor #1976d2
+    BorderThickness 2
+    RoundCorner 10
+}
+skinparam arrowColor #333333
+skinparam linetype ortho
+
+title C4 Component Diagram - docs-pipeline
+
+actor User as "Author /\nReviewer" as U
+
+rectangle "docs-pipeline" as PIPELINE
+
+component "export_comments_to_md.py" as EXPORT
+component "merge_comments.py" as MERGE
+component "apply_comments.py" as APPLY
+component "render_register.py" as RENDER
+component "import_comments.py" as IMPORT
+
+database "threads.yaml" as YAML
+database "comments_export.md" as MD
+database "comments_register.md" as REGISTER
+database "document.docx" as DOCX
+database "document_final.docx" as FINAL
+
+U -right-> EXPORT "DOCX с комментариями"
+EXPORT -down-> YAML "structured threads"
+EXPORT -down-> MD "human-readable"
+
+YAML -right-> MERGE "update + add entries"
+MERGE -down-> YAML "updated threads"
+
+YAML -down-> APPLY "apply to clean DOCX"
+APPLY -right-> FINAL "DOCX с живыми\nкомментариями Word"
+
+YAML -down-> RENDER "generate register"
+RENDER -right-> REGISTER "Markdown journal"
+
+IMPORT -down-> DOCX "reverse import\n[!COMMENT] blocks"
+
+@enduml
