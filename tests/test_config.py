@@ -13,20 +13,18 @@ class TestLoadConfig:
         config = load_config()
         assert config == DEFAULT_CONFIG
         assert config["markdown_file"] == "text.md"
-        assert config["pdf_output"] == "text.pdf"
         assert config["docx_output"] == "text.docx"
 
     def test_config_with_custom_path(self, tmp_path):
         """Test loading config from custom path."""
         config_file = tmp_path / "custom.yaml"
         config_file.write_text(
-            "markdown_file: custom.md\npdf_output: custom.pdf\n",
+            "markdown_file: custom.md\n",
             encoding="utf-8",
         )
 
         config = load_config(str(config_file))
         assert config["markdown_file"] == "custom.md"
-        assert config["pdf_output"] == "custom.pdf"
         assert config["docx_output"] == DEFAULT_CONFIG["docx_output"]
 
     def test_config_merges_with_defaults(self, tmp_path):
@@ -39,7 +37,7 @@ class TestLoadConfig:
 
         config = load_config(str(config_file))
         assert config["markdown_file"] == "test.md"
-        assert config["pdf_output"] == DEFAULT_CONFIG["pdf_output"]
+        assert config["docx_output"] == DEFAULT_CONFIG["docx_output"]
         assert config["fonts"] == DEFAULT_CONFIG["fonts"]
 
     def test_config_with_fonts(self, tmp_path):

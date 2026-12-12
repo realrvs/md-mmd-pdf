@@ -21,32 +21,7 @@ class TestGracefulFallback:
     def test_nonexistent_file_skipped(self, tmp_path):
         """Test nonexistent file is skipped with warning."""
         output = tmp_path / "result.json"
-        run(["nonexistent.pdf"], str(output))
-        assert output.exists()
-        with open(output) as f:
-            data = json.load(f)
-        assert data == []
-
-    def test_unsupported_format_skipped(self, tmp_path):
-        """Test unsupported format is skipped."""
-        output = tmp_path / "result.json"
-        run(["file.txt"], str(output))
-        assert output.exists()
-        with open(output) as f:
-            data = json.load(f)
-        assert data == []
-
-    def test_empty_pdf_no_annotations(self, tmp_path):
-        """Test PDF without annotations returns empty list."""
-        import pymupdf
-        pdf_file = tmp_path / "empty.pdf"
-        doc = pymupdf.open()
-        doc.new_page()
-        doc.save(str(pdf_file))
-        doc.close()
-
-        output = tmp_path / "result.json"
-        run([str(pdf_file)], str(output))
+        run(["nonexistent.docx"], str(output))
         assert output.exists()
         with open(output) as f:
             data = json.load(f)
@@ -143,15 +118,15 @@ class TestAnchorRebinding:
                 "anchor": "Some text",
                 "text": "Comment",
                 "author": "Test Author",
-                "source": "test.pdf",
-                "format": "pdf",
+                "source": "test.docx",
+                "format": "docx",
             }
         ]
 
         result = rebind_comments_to_md(comments, str(md_file))
 
         assert result[0]["author"] == "Test Author"
-        assert result[0]["source"] == "test.pdf"
-        assert result[0]["format"] == "pdf"
+        assert result[0]["source"] == "test.docx"
+        assert result[0]["format"] == "docx"
         assert result[0]["line_number"] == 1
         assert result[0]["rebound"] is True

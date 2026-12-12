@@ -1,16 +1,10 @@
-# Конфигурация md-mmd-pdf
+# Конфигурация doc-review-hub
 
 # Путь к исходному Markdown-файлу
 markdown_file: "text.md"
 
-# Путь к выходному PDF-файлу
-pdf_output: "text.pdf"
-
 # Путь к выходному DOCX-файлу
 docx_output: "text.docx"
-
-# Путь к файлу стилей LaTeX
-latex_style: "style.tex"
 
 # Шрифты
 fonts:

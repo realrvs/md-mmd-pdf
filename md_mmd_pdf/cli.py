@@ -1,11 +1,11 @@
-"""CLI interface for md-mmd-pdf."""
+"""CLI interface for doc-review-hub."""
 
 import click
 import sys
 from pathlib import Path
 
 try:
-    from md_mmd_pdf.commands import pdf, docx, extract
+    from md_mmd_pdf.commands import docx, extract
     from md_mmd_pdf.config import load_config
 except ImportError:
     click.echo("Error: md_mmd_pdf package not installed. Run: pip install -e .")
@@ -16,23 +16,9 @@ except ImportError:
 @click.option("-c", "--config", default=None, help="Path to config.yaml")
 @click.pass_context
 def main(ctx, config):
-    """Convert Markdown to PDF/DOCX with automatic comment extraction."""
+    """Convert Markdown to DOCX with automatic comment extraction."""
     ctx.ensure_object(dict)
     ctx.obj["config"] = load_config(config)
-
-
-@main.command()
-@click.option("-i", "--input", default=None, help="Input Markdown file")
-@click.option("-o", "--output", default=None, help="Output PDF file")
-@click.option("-s", "--style", default=None, help="LaTeX style file")
-@click.pass_context
-def pdf_cmd(ctx, input, output, style):
-    """Generate PDF from Markdown."""
-    config = ctx.obj["config"]
-    md_path = input or config["markdown_file"]
-    pdf_path = output or config["pdf_output"]
-    style_path = style or config["latex_style"]
-    pdf.generate(md_path, pdf_path, style_path)
 
 
 @main.command()
@@ -52,14 +38,13 @@ def docx_cmd(ctx, input, output):
 @click.option("-o", "--output", default=None, help="Output JSON file")
 @click.pass_context
 def extract(ctx, files, output):
-    """Extract comments from PDF/DOCX files."""
+    """Extract comments from DOCX files."""
     config = ctx.obj["config"]
     out_path = output or config["unified_output"]
     extract.run(list(files), out_path)
 
 
 # Aliases
-main.add_command(pdf_cmd, "pdf")
 main.add_command(docx_cmd, "docx")
 main.add_command(extract, "extract")
 

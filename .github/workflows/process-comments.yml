@@ -26,7 +26,7 @@ jobs:
       
       - name: Install dependencies
         run: |
-          pip install pymupdf python-docx
+          pip install python-docx
       
       - name: Get PR files and extract comments
         id: extract
@@ -44,7 +44,6 @@ jobs:
             });
             
             // Filter files: exclude temp files (starting with ~)
-            const pdfFiles = [];
             const docxFiles = [];
             
             for (const file of pr.data) {
@@ -56,19 +55,14 @@ jobs:
                 continue;
               }
               
-              if (filename.endsWith('.pdf')) {
-                pdfFiles.push(filename);
-              }
               if (filename.endsWith('.docx')) {
                 docxFiles.push(filename);
               }
             }
             
-            console.log(`PDF files: ${pdfFiles.join(', ')}`);
             console.log(`DOCX files: ${docxFiles.join(', ')}`);
             
             // Write file lists to temp files
-            fs.writeFileSync('pdf-files.txt', pdfFiles.join('\n'));
             fs.writeFileSync('docx-files.txt', docxFiles.join('\n'));
             
             // Run Python script with file lists
@@ -77,7 +71,6 @@ jobs:
                 encoding: 'utf-8',
                 env: { 
                   ...process.env, 
-                  PDF_FILES: JSON.stringify(pdfFiles), 
                   DOCX_FILES: JSON.stringify(docxFiles) 
                 }
               });
