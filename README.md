@@ -190,6 +190,37 @@ md-mmd-pdf docx -i document.md -o document.docx
 md-mmd-pdf extract comments/*.docx -o result.json
 ```
 
+## OpenSpec документация
+
+Проект использует [OpenSpec](https://github.com/openspec/openspec) для управления изменениями. Артефакты по каждому изменению хранятся в `openspec/changes/`:
+
+| Набор изменений | Описание | Ключевые артефакты |
+|---|---|---|
+| [comments](openspec/changes/comments/) | Начальный пайплайн комментариев и CLI | proposal, specs, ADR-001…004, threat-model |
+| [conversations](openspec/changes/conversations/) | Видимые blockquote-комментарии + Lua-фильтр + обратный импорт | proposal, specs, design, ADR-002, tasks (T-001…T-013), test-specs |
+| [comment-register](openspec/changes/comment-register/) | Журнал потоковых обсуждений (threads.yaml) | proposal, design, ADR-005…007, specs, test-specs |
+
+### Архитектура
+
+- [ADR-001](openspec/changes/comments/adr/ADR-001-cli-interface.md) — CLI интерфейс (click)
+- [ADR-002](openspec/changes/conversations/adr/ADR-002-comment-markup-and-filtering.md) — Разметка комментариев + Lua-фильтр
+- [ADR-003](openspec/changes/comments/adr/ADR-003-error-handling.md) — Обработка ошибок
+- [ADR-004](openspec/changes/comments/adr/ADR-004-configuration.md) — Конфигурация
+- [ADR-005…007](openspec/changes/comment-register/adr/) — Журнал обсуждений (threads.yaml, мёрж, anchor-текст)
+
+### Спецификации
+
+- [docs-pipeline spec](openspec/changes/conversations/specs/docs-pipeline/spec.md) — FR/NFR для docs-pipeline
+- [md-converter spec](openspec/changes/comments/specs/md-converter/spec.md) — FR/NFR для md-converter
+- [test-specs](openspec/changes/conversations/test-specs/docs-pipeline/tests.md) — Тестовые кейсы (TC-DOCX-001…)
+
+### Pipeline разработки
+
+```
+proposal → specs → design → threat-model → adr
+         → api-contract → test-specs → tasks → apply
+```
+
 ## Пайплайн живых комментариев Word
 
 Генерация реальных аннотаций Word из Markdown-комментариев:

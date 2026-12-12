@@ -37,7 +37,7 @@ jobs:
         run: |
           pandoc \
             text.md \
-            --reference-docx=openspec/changes/conversations/docs/reference.docx \
+            --reference-doc=openspec/changes/conversations/docs/reference.docx \
             --output=review.docx \
             --standalone
 

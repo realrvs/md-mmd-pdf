@@ -43,6 +43,7 @@ htmlcov/
 # Generated files
 *.pdf
 *.docx
+!openspec/changes/conversations/docs/reference.docx
 *.json
 comments_register.md
 
