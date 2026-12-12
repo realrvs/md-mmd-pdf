@@ -1,11 +1,18 @@
-# md-mmd-pdf
+# doc-review-hub
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Pandoc](https://img.shields.io/badge/Pandoc-3.x-blue.svg)](https://pandoc.org/)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5391FE.svg?logo=powershell&logoColor=white)](https://microsoft.com/powershell)
 
-Конвертация Markdown в DOCX с автоматическим извлечением комментариев из аннотаций DOCX.
+Система управления ревью документов: конвертация Markdown в DOCX/PDF с видимыми комментариями, потоковыми обсуждениями и CI-интеграцией.
+
+**Ключевые возможности:**
+- 📝 Видимые blockquote-комментарии `[!COMMENT]` в Markdown
+- 🔄 Обратный импорт комментариев из DOCX в Markdown
+- 📊 Журнал потоковых обсуждений (`threads.yaml`)
+- 🏗️ CI-пайплайн: review-DOCX + final-DOCX без комментариев
+- 🤖 GitHub Actions: автоматическая обработка комментариев в PR
 
 ## Возможности
 
@@ -26,10 +33,10 @@
 
 ```mermaid
 C4Context
-  title Система контекста — md-mmd-pdf
+  title Система контекста — doc-review-hub
 
   Person(user, "Автор /\nРецензент", "Редактирует markdown,\nизучает комментарии,\nгенерирует документы")
-  System(system, "md-mmd-pdf\nКонвейер комментариев\nи документов", "Инструмент и CI-пайплайн\nдля конвертации Markdown\nв DOCX с комментариями")
+  System(system, "doc-review-hub\nКонвейер комментариев\nи документов", "Инструмент и CI-пайплайн\nдля конвертации Markdown\nв DOCX/PDF с комментариями")
 
   System_Ext(pandoc, "Pandoc 3.x", "Основной движок\nконвертации\nMarkdown → DOCX/PDF")
   System_Ext(github, "GitHub API", "Публикация\nкомментариев\nв Pull Request")
@@ -47,11 +54,13 @@ C4Context
 
 ```mermaid
 C4Container
-  title Контейнеры — md-mmd-pdf
+  title Контейнеры — doc-review-hub
 
   Person(user, "Автор /\nРецензент", "")
   System_Boundary(cli, "CLI") {
-    Component(cmd_line, "CLI Layer\nPython/click", "Маршрутизация команд\nзагрузка конфигурации")
+    Component(md2docx, "md2docx\nPython/click", "Генерация DOCX\nиз Markdown")
+    Component(md2pdf, "md2pdf\nPython/click", "Генерация PDF\nиз Markdown")
+    Component(extract, "extract-comments\nPython/click", "Извлечение комментариев\nиз DOCX/PDF")
   }
 
   System_Ext(pandoc, "Pandoc 3.x", "Конвертация\nMarkdown → DOCX/PDF")
@@ -62,15 +71,18 @@ C4Container
   Container_Ext(json, "JSON\n(comments)", "Извлечённые\nкомментарии", "unified.json")
   Container_Ext(lua, "Lua\nFilter", "Фильтр Pandoc\nstrip-comments.lua", "Удаление [!COMMENT]")
 
-  Rel(user, cmd_line, "вызывает команды:\nextract, docx, pdf, import")
-  Rel(cmd_line, markdown, "читает")
-  Rel(cmd_line, docx, "создаёт")
-  Rel(cmd_line, yaml, "работает с")
-  Rel(cmd_line, json, "работает с")
-  Rel(cmd_line, pandoc, "вызывает для\nконвертации")
+  Rel(user, md2docx, "вызывает")
+  Rel(user, md2pdf, "вызывает")
+  Rel(user, extract, "вызывает")
+  Rel(md2docx, markdown, "читает")
+  Rel(md2docx, docx, "создаёт")
+  Rel(md2pdf, markdown, "читает")
+  Rel(md2pdf, docx, "создаёт")
+  Rel(extract, docx, "извлекает\nкомментарии")
+  Rel(extract, json, "генерирует")
+  Rel(md2docx, pandoc, "вызывает")
   Rel(pandoc, docx, "review.docx\n(with comments)")
   Rel(pandoc, docx, "final.docx\n(comments stripped)")
-  Rel(cmd_line, lua, "применяет")
 
   UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
 ```
@@ -157,22 +169,46 @@ C4Component
 
 ## Быстрый старт
 
-### Генерация DOCX
+### Генерация документов
 
 ```bash
-python generate-docx.py
+# Установка
+pip install -e .
+
+# Генерация DOCX из Markdown
+md2docx -i text.md -o document.docx
+
+# Генерация PDF
+md2pdf -i text.md -o document.pdf
+
+# Извлечение комментариев из DOCX
+extract-comments comments/*.docx -o comments/unified.json
 ```
 
-### Извлечение комментариев
+### CI-сборка (локально)
 
 ```bash
-md-mmd-pdf extract file1.docx file2.docx -o comments.json
+# Review-DOCX с комментариями
+pandoc text.md \
+  --reference-doc=openspec/changes/conversations/docs/reference.docx \
+  --output=review.docx --standalone
+
+# Final-DOCX без комментариев
+pandoc text.md \
+  --lua-filter=openspec/changes/conversations/ci/strip-comments.lua \
+  --output=final.docx --standalone
 ```
 
 ## Требования
 
-- Pandoc 3.x
-- Python 3.12+ с библиотеками: `python-docx`
+- **Pandoc** 3.x — движок конвертации Markdown → DOCX/PDF
+- **Python** 3.12+
+- **Зависимости Python:**
+  - `python-docx >= 1.0.0` — создание и модификация DOCX (включая аннотации)
+  - `pymupdf >= 1.24.0` — работа с PDF
+  - `click >= 8.0.0` — CLI-интерфейс
+  - `pyyaml >= 6.0` — работа с YAML (threads.yaml)
+- **LaTeX** (опционально) — для генерации PDF
 
 ## Установка
 
@@ -184,11 +220,16 @@ pip install -e .
 
 ```bash
 # Генерация DOCX
-md-mmd-pdf docx -i document.md -o document.docx
+md2docx -i document.md -o document.docx
+
+# Генерация PDF
+md2pdf -i document.md -o document.pdf
 
 # Извлечение комментариев из файлов
-md-mmd-pdf extract comments/*.docx -o result.json
+extract-comments comments/*.docx -o result.json
 ```
+
+> **Примечание:** `generate-docx.py` — legacy-скрипт, оставлен для обратной совместимости. Основной интерфейс — CLI (`md2docx`, `md2pdf`, `extract-comments`).
 
 ## OpenSpec документация
 
@@ -226,8 +267,8 @@ proposal → specs → design → threat-model → adr
 Генерация реальных аннотаций Word из Markdown-комментариев:
 
 ```bash
-# 1. Создание чистого DOCX
-python generate-docx.py
+# 1. Создание чистого DOCX из Markdown
+md2docx -i text.md -o document.docx
 
 # 2. Экспорт комментариев в Markdown (из существующего DOCX)
 python scripts/export_comments_to_md.py
@@ -267,6 +308,8 @@ python scripts/render_register.py \
     --yaml comments/threads.yaml \
     --output comments_register.md
 ```
+
+> **Примечание:** CLI (`md2docx`, `md2pdf`, `extract-comments`) покрывает базовые сценарии генерации и извлечения. Пайплайны потоковых обсуждений используют прямые вызовы скриптов — в планах добавить CLI-команды `md-review threads export/merge/apply/render`.
 
 ## GitHub Actions
 
