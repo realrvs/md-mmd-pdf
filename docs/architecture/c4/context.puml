@@ -1,0 +1,21 @@
+@startuml C4Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Система контекста - doc-review-hub
+
+Person(user, "Автор / Рецензент", "Редактирует markdown, изучает комментарии, генерирует документы")
+System(system, "doc-review-hub\nКонвейер комментариев и документов", "Инструмент и CI-пайплайн для конвертации Markdown в DOCX с комментариями")
+
+System_Ext(pandoc, "Pandoc 3.x", "Основной движок конвертации Markdown -> DOCX")
+System_Ext(github, "GitHub API", "Публикация комментариев в Pull Request")
+System_Ext(word, "Word 365 / LibreOffice", "Рендерит пузыри комментариев; поведение вне проверки - см. ADR-008")
+System_Ext(filesys, "Файловая система", "Хранение файлов: DOCX, YAML, Markdown, JSON, Lua")
+
+Rel(user, system, "использует")
+Rel(system, pandoc, "конвертирует")
+Rel(system, github, "публикует")
+Rel(system, word, "создаёт")
+Rel(system, filesys, "читает/записывает")
+
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+@enduml

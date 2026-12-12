@@ -27,96 +27,15 @@
 
 ## Архитектура
 
-Диаграммы модели C4 (3 уровня):
+Диаграммы модели C4 (3 уровня) — [docs/architecture/c4/](docs/architecture/c4/):
 
-### Контекст системы (Уровень 1)
+| Уровень | Файл | Описание |
+|---|---|---|
+| Контекст (Level 1) | [context.puml](docs/architecture/c4/context.puml) | Система, внешние зависимости |
+| Контейнеры (Level 2) | [container.puml](docs/architecture/c4/container.puml) | CLI, Pandoc, форматы данных |
+| Компоненты (Level 3) | [component.puml](docs/architecture/c4/component.puml) | Пайплайн docs-pipeline |
 
-```mermaid
-C4Context
-  title Система контекста — doc-review-hub
-
-  Person(user, "Автор /\nРецензент", "Редактирует markdown,\nизучает комментарии,\nгенерирует документы")
-  System(system, "doc-review-hub\nКонвейер комментариев\nи документов", "Инструмент и CI-пайплайн\nдля конвертации Markdown\nв DOCX с комментариями")
-
-  System_Ext(pandoc, "Pandoc 3.x", "Основной движок\nконвертации\nMarkdown → DOCX")
-  System_Ext(github, "GitHub API", "Публикация\nкомментариев\nв Pull Request")
-  System_Ext(filesys, "Файловая система", "Хранение файлов:\nDOCX,\nYAML, Markdown,\nJSON, Lua")
-
-  Rel(user, system, "использует")
-  Rel(system, pandoc, "конвертирует")
-  Rel(system, github, "публикует")
-  Rel(system, filesys, "читает/записывает")
-
-  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
-```
-
-### Контейнеры (Уровень 2)
-
-```mermaid
-C4Container
-  title Контейнеры — doc-review-hub
-
-  Person(user, "Автор /\nРецензент", "")
-  System_Boundary(cli, "CLI") {
-    Component(md2docx, "md2docx\nPython/click", "Генерация DOCX\nиз Markdown")
-    Component(extract, "extract-comments\nPython/click", "Извлечение комментариев\nиз DOCX")
-  }
-
-  System_Ext(pandoc, "Pandoc 3.x", "Конвертация\nMarkdown → DOCX")
-
-  Container_Ext(markdown, "Markdown\nSource", "Исходные файлы\ntext.md", "Текст документов")
-  Container_Ext(docx, "DOCX\nDocuments", "Выводимые файлы\nreview.docx, final.docx", "Финальные документы")
-  Container_Ext(yaml, "YAML\n(threads.yaml)", "Структурированные\nобсуждения", "Потоковые комментарии")
-  Container_Ext(json, "JSON\n(comments)", "Извлечённые\nкомментарии", "unified.json")
-  Container_Ext(lua, "Lua\nFilter", "Фильтр Pandoc\nstrip-comments.lua", "Удаление [!COMMENT]")
-
-  Rel(user, md2docx, "вызывает")
-  Rel(user, extract, "вызывает")
-  Rel(md2docx, markdown, "читает")
-  Rel(md2docx, docx, "создаёт")
-  Rel(extract, docx, "извлекает\nкомментарии")
-  Rel(extract, json, "генерирует")
-  Rel(md2docx, pandoc, "вызывает")
-  Rel(pandoc, docx, "review.docx\n(with comments)")
-  Rel(pandoc, docx, "final.docx\n(comments stripped)")
-
-  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
-```
-
-### Компоненты (Уровень 3)
-
-```mermaid
-C4Component
-  title Компоненты — docs-pipeline
-
-  Person(user, "Автор /\nРецензент", "")
-  System_Boundary(pipeline, "docs-pipeline") {
-    Component(export, "export_comments_to_md.py", "Экспорт комментариев\nDOCX → threads.yaml", "Язык: Python")
-    Component(merge, "merge_comments.py", "Слияние комментариев\nDOCX + threads.yaml → update", "Язык: Python")
-    Component(apply, "apply_comments.py", "Применение комментариев\nthreads.yaml → DOCX", "Язык: Python")
-    Component(render, "render_register.py", "Генерация журнала\nthreads.yaml → comments_register.md", "Язык: Python")
-    Component(import_, "import_comments.py", "Обратный импорт\nDOCX → append [!COMMENT] к MD", "Язык: Python")
-  }
-
-  Container_Ext(yaml, "threads.yaml", "Структурированные\nобсуждения", "Формат: YAML")
-  Container_Ext(md, "comments_export.md", "Читаемый формат\nкомментариев", "Формат: Markdown")
-  Container_Ext(register, "comments_register.md", "Журнал комментариев\nс таблицами", "Формат: Markdown")
-  Container_Ext(docx, "document.docx", "Чистый документ\nбез комментариев", "Формат: DOCX")
-  Container_Ext(final, "document_final.docx", "Документ с\nживыми комментариями\nWord", "Формат: DOCX")
-
-  Rel(user, export, "предоставляет\nDOCX с комментариями")
-  Rel(export, yaml, "генерирует")
-  Rel(export, md, "генерирует")
-  Rel(yaml, merge, "обновление\nduplicates")
-  Rel(merge, yaml, "обновлённый")
-  Rel(yaml, apply, "применяет\nк чистому DOCX")
-  Rel(apply, final, "создаёт\nlive comments")
-  Rel(yaml, render, "генерирует\njournal")
-  Rel(render, register, "создаёт\nMarkdown")
-  Rel(import_, docx, "reverse import\n[!COMMENT] blocks")
-
-  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
-```
+Синтаксис диаграмм проверяется в CI (`pytest.yml → c4`).
 
 ## Структура проекта
 
@@ -152,7 +71,11 @@ C4Component
 │   ├── test_import.py       # Тесты обратного импорта
 │   ├── test_merge.py        # Тесты алгоритма слияния
 │   ├── test_e2e.py          # Тест полного пайплайна
-│   └── test_full_cycle.py   # Полный цикл с эмуляцией Word
+│   ├── test_full_cycle.py   # Полный цикл с эмуляцией Word
+│   ├── test_strip_comments.py # Test-spec ADR-002 (Lua-фильтр)
+│   ├── test_real_word_comment.py # Test-spec ADR-008 (Word 365)
+│   └── fixtures/            # Фикстуры для тестов
+├── docs/architecture/c4/    # C4-диаграммы (PlantUML)
 ├── .github/workflows/       # GitHub Actions
 │   ├── docs.yml             # Сборка review + final DOCX
 │   └── process-comments.yml # Извлечение комментариев в PR

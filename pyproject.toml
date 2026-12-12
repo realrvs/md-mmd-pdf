@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "doc-review-hub"
-version = "1.0.0"
+version = "0.1.0"
 description = "Document review hub: Markdown to DOCX with visible comments, threaded discussions, and CI integration"
 readme = "README.md"
 license = {text = "MIT"}

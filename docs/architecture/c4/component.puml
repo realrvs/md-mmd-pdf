@@ -1,0 +1,34 @@
+@startuml C4Component
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Компоненты - docs-pipeline
+
+Person(user, "Автор / Рецензент", "")
+
+System_Boundary(pipeline, "docs-pipeline") {
+  Component(export, "export_comments_to_md.py", "Экспорт комментариев DOCX -> threads.yaml", "Язык: Python")
+  Component(merge, "merge_comments.py", "Слияние комментариев DOCX + threads.yaml -> update", "Язык: Python")
+  Component(apply, "apply_comments.py", "Применение комментариев threads.yaml -> DOCX", "Язык: Python")
+  Component(render, "render_register.py", "Генерация журнала threads.yaml -> comments_register.md", "Язык: Python")
+  Component(import_, "import_comments.py", "Обратный импорт DOCX -> append [!COMMENT] к MD", "Язык: Python")
+}
+
+Container_Ext(yaml, "threads.yaml", "Структурированные обсуждения", "Формат: YAML")
+Container_Ext(md, "comments_export.md", "Читаемый формат комментариев", "Формат: Markdown")
+Container_Ext(register, "comments_register.md", "Журнал комментариев с таблицами", "Формат: Markdown")
+Container_Ext(docx, "document.docx", "Чистый документ без комментариев", "Формат: DOCX")
+Container_Ext(final, "document_final.docx", "Документ с живыми комментариями Word", "Формат: DOCX")
+
+Rel(user, export, "предоставляет DOCX с комментариями")
+Rel(export, yaml, "генерирует")
+Rel(export, md, "генерирует")
+Rel(yaml, merge, "обновление duplicates")
+Rel(merge, yaml, "обновлённый")
+Rel(yaml, apply, "применяет к чистому DOCX")
+Rel(apply, final, "создаёт live comments")
+Rel(yaml, render, "генерирует journal")
+Rel(render, register, "создаёт Markdown")
+Rel(import_, docx, "reverse import [!COMMENT] blocks")
+
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+@enduml

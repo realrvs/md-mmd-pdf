@@ -1,7 +1,8 @@
 # ADR-007: Anchor-текст + хеш вместо paragraph_index
 
-## Status
-Proposed
+**Status:** proposed
+**Supersedes:** none
+**Depends-on:** ADR-005
 
 ## Context
 `paragraph_index` из `export_comments_to_md.py` ломается при

@@ -1,0 +1,44 @@
+name: pytest
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Run tests with coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -e ".[dev]"
+
+      - name: Run pytest with coverage
+        run: |
+          pytest --cov=scripts --cov=md_mmd_pdf --cov-report=term-missing --cov-fail-under=80
+
+  c4:
+    name: Check C4 diagrams
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download PlantUML jar
+        run: |
+          wget -q -O plantuml.jar https://github.com/plantuml/plantuml/releases/download/1.2024.1/plantuml-1.2024.1.jar
+
+      - name: Check C4 syntax
+        run: |
+          java -jar plantuml.jar -check docs/architecture/c4/*.puml

@@ -24,3 +24,5 @@ Proposed
 - **+** Идемпотентный мёрж по `w:id`
 - **-** Все сгенерированные файлы помечены AUTO-GENERATED
 - **-** Команда должна редактировать только threads.yaml
+- CLI-команды `md-review threads export/merge/apply/render`
+  НЕ входят в v1; до их появления этот ADR не принят.

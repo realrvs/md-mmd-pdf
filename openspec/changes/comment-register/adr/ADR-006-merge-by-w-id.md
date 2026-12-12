@@ -23,3 +23,5 @@ Fuzzy match по `anchor + author + text` даёт ложные срабатыв
 - **+** Идемпотентный
 - **-** При пересборке DOCX `w:id` меняется (secondary key)
 - **-** Fallback нужен только при полном пересоздании
+- CLI-команды `md-review threads export/merge/apply/render`
+  НЕ входят в v1; до их появления этот ADR не принят.
